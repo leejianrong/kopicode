@@ -217,7 +217,7 @@ func (s *Set) EditFileFuzzy(ctx context.Context, req FuzzyEditRequest) (EditResu
 
 	if len(above) != 1 {
 		rej := fuzzyReject(req, floor, above, near, len(lines), len(needle))
-		res := rejectedFuzzy(req, p, info, rej)
+		res := rejectedFuzzy(p, info, rej)
 		return res, taskErr(ToolEditFileFuzzy, req.Path, ErrEditRejected, rej.Summary)
 	}
 
@@ -291,7 +291,7 @@ func cancelledFuzzy(req FuzzyEditRequest, floor float64) EditResult {
 // rejectedFuzzy is the result of a fuzzy edit that was refused. The file is
 // untouched, and the tests assert that byte for byte rather than trusting the
 // error.
-func rejectedFuzzy(req FuzzyEditRequest, p Path, info *FuzzyInfo, rej *EditRejection) EditResult {
+func rejectedFuzzy(p Path, info *FuzzyInfo, rej *EditRejection) EditResult {
 	return EditResult{
 		Path:      p.Slash(),
 		Mode:      ModeFuzzy,
@@ -562,7 +562,7 @@ func fuzzyReject(req FuzzyEditRequest, floor float64, above, near []FuzzyMatch,
 	}
 
 	rej.Summary = fuzzySummary(rej.Reason, floor, rej.Matches, total, height)
-	rej.Detail = fuzzyDetail(req.Path, rej, floor, total)
+	rej.Detail = fuzzyDetail(req.Path, rej, total)
 	return rej
 }
 
@@ -599,7 +599,7 @@ func fuzzySummary(reason RejectReason, floor float64, matches []FuzzyMatch, tota
 // against, and AGENTS.md's rule against truncating the diagnostic output that
 // justifies a fix applies with full force to a near-miss report, which is the
 // only thing the model has to retry from.
-func fuzzyDetail(path string, rej *EditRejection, floor float64, total int) string {
+func fuzzyDetail(path string, rej *EditRejection, total int) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s %s: rejected, the file was not changed\n", ToolEditFileFuzzy, path)
 	fmt.Fprintf(&b, "reason: %s — %s\n", rej.Reason, rej.Summary)
