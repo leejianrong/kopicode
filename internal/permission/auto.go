@@ -323,7 +323,7 @@ func (s *autoScan) command(c shCommand, depth int) string {
 // looking through a wrapper at every later word.
 func (s *autoScan) neverAllowed(words []shWord, name string, depth int) string {
 	if wrappers[name] {
-		if r := s.rules(words[:1], depth, true); r != "" {
+		if r := s.rules(words[:1], depth); r != "" {
 			return r
 		}
 		// Every later word is a candidate command. The wrapper's own rules run
@@ -337,13 +337,13 @@ func (s *autoScan) neverAllowed(words []shWord, name string, depth int) string {
 				}
 				continue
 			}
-			if r := s.rules(words[k:], depth, true); r != "" {
+			if r := s.rules(words[k:], depth); r != "" {
 				return r
 			}
 		}
 		return ""
 	}
-	return s.rules(words, depth, false)
+	return s.rules(words, depth)
 }
 
 // firstNonOption returns the index of the first word at or after from that
@@ -377,10 +377,9 @@ func isAssignment(t string) bool {
 	return true
 }
 
-// rules checks one command, words[0] being its name. viaWrapper is true when
-// the command was found by scanning past a wrapper, in which case wrapper
-// handling is skipped: the outer loop already visits every offset.
-func (s *autoScan) rules(words []shWord, depth int, viaWrapper bool) string {
+// rules checks one command, words[0] being its name. It does not look through
+// wrappers: neverAllowed visits every offset past one and calls this on each.
+func (s *autoScan) rules(words []shWord, depth int) string {
 	if r := s.tick(); r != "" {
 		return r
 	}
