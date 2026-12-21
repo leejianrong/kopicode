@@ -212,6 +212,14 @@ not this list:
 - **`bench/tasks` + `internal/corpus`** — the frozen 13-task corpus. `Load` refuses a
   corpus whose contents don't match its digest, and every task's oracle is checked in
   both directions (fails before the fix, passes after).
+- **`internal/aidergen` + `tools/aidergen` + `bench/aider-go-python`** — a frozen 18 Go +
+  18 Python subset of Aider's polyglot benchmark (the external anchor,
+  [`docs/aider-polyglot-subset.md`](../docs/aider-polyglot-subset.md)). It is generated,
+  not authored: `internal/aidergen` is the pure field mapping from an Exercism exercise to
+  a `task.json`, and `tools/aidergen` walks a checkout and applies the admission filter.
+  The tool sits outside `cmd/` because a front end must not import `internal/corpus`
+  (ADR-0003). It loads through the same `internal/corpus` loader, with the pristine tests
+  restored before the oracle runs.
 
 **First real numbers** (KAN-799/800, 2026-08-18): a real-repo demo landed a correct
 one-line fix for ~$0.04, with `Ctrl-C` proven to cancel cleanly mid-stream. The frozen
@@ -264,7 +272,8 @@ internal/
   repo/              git shadow refs — write, restore, resume and fork
   lock/              the advisory lock at .kopicode/lock — one session per working tree
   permission/        policy decisions
-  corpus/            the loader, validator and digest for bench/tasks
+  corpus/            the loader, validator and digest for bench/tasks and bench/aider-go-python
+  aidergen/          maps an Exercism exercise to a task.json (tools/aidergen drives it)
   bench/             runner, worktrees, oracle execution, attribution, McNemar scoring
 bench/tasks/         the frozen task corpus (data, not code)
 bench/_solutions/    reference fixes, outside the corpus tree and behind a `_`
