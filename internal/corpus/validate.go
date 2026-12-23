@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -181,7 +182,7 @@ func validateOracle(t Task) []string {
 	if len(o.Argv) == 0 {
 		problems = append(problems, "oracle.argv is empty")
 	} else {
-		if !contains(t.Requires, o.Argv[0]) {
+		if !slices.Contains(t.Requires, o.Argv[0]) {
 			problems = append(problems, fmt.Sprintf(
 				"oracle runs %q but requires does not list it", o.Argv[0]))
 		}
@@ -353,7 +354,7 @@ func validatePristineTests(t Task, declared map[string]bool) []string {
 		}
 	}
 
-	sort.Strings(problems)
+	slices.Sort(problems)
 	return problems
 }
 
@@ -428,22 +429,8 @@ func validID(name string) bool {
 	return !strings.HasPrefix(name, "-") && !strings.HasSuffix(name, "-")
 }
 
-func contains(list []string, want string) bool {
-	for _, s := range list {
-		if s == want {
-			return true
-		}
-	}
-	return false
-}
-
 func sortedKeys(m map[string]bool) string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return strings.Join(keys, ", ")
+	return strings.Join(slices.Sorted(maps.Keys(m)), ", ")
 }
 
 // SolutionDir returns the reference-solution directory for a task, given the

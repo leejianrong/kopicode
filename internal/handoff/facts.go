@@ -1,8 +1,8 @@
 package handoff
 
 import (
-	"cmp"
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 
@@ -144,12 +144,7 @@ func FactsFrom(events []journal.Event) Facts {
 }
 
 func sortedKeys(m map[string]bool) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	slices.SortFunc(out, cmp.Compare[string])
-	return out
+	return slices.Sorted(maps.Keys(m))
 }
 
 // pathArg reads the "path" argument of a call, or "".
