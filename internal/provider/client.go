@@ -676,13 +676,58 @@ type wireRequest struct {
 
 // wireMessage is one conversation entry on the wire.
 type wireMessage struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
+	Role    string      `json:"role"`
+	Content wireContent `json:"content"`
 	// ToolCalls is the assistant's calls, echoed back so the provider sees the
 	// conversation it produced.
 	ToolCalls []wireCall `json:"tool_calls,omitempty"`
 	// ToolCallID is set on a tool result and names the call it answers.
 	ToolCallID string `json:"tool_call_id,omitempty"`
+}
+
+// wireContent is a message's content: a plain JSON string, or, when Cache is
+// set, a one-element parts array carrying an ephemeral cache breakpoint
+// (KOP-251). The plain form is byte-for-byte what a string field produced, so a
+// request without CacheControl is unchanged and the fixtures recorded from it
+// do not move. It renders through jsonString for the reason that function
+// exists: a MarshalJSON that called json.Marshal would escape <, > and & again.
+type wireContent struct {
+	Text  string
+	Cache bool
+}
+
+// MarshalJSON renders the string form, or the marked parts form. An empty text
+// is never marked: a cache marker on an empty block is refused by Anthropic.
+func (c wireContent) MarshalJSON() ([]byte, error) {
+	if !c.Cache || c.Text == "" {
+		return jsonString(c.Text), nil
+	}
+	var b bytes.Buffer
+	b.WriteString(`[{"type":"text","text":`)
+	b.Write(jsonString(c.Text))
+	b.WriteString(`,"cache_control":{"type":"ephemeral"}}]`)
+	return b.Bytes(), nil
+}
+
+// cacheBreakpoints returns the indexes of the messages that carry a cache
+// marker: the first system message and the last user or assistant message. A
+// tool result is never marked, because how a route treats a marker on one is
+// not verified. The two can be the same message.
+func cacheBreakpoints(msgs []Message) map[int]bool {
+	at := map[int]bool{}
+	for i, m := range msgs {
+		if m.Role == RoleSystem && m.Content != "" {
+			at[i] = true
+			break
+		}
+	}
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if (msgs[i].Role == RoleUser || msgs[i].Role == RoleAssistant) && msgs[i].Content != "" {
+			at[i] = true
+			break
+		}
+	}
+	return at
 }
 
 // encode renders a [Request] as the request body, refusing one that is not
@@ -719,8 +764,12 @@ func (c *Client) encode(req Request) ([]byte, error) {
 	if c.noRouting {
 		w.Provider = nil
 	}
-	for _, m := range req.Messages {
-		wm := wireMessage{Role: string(m.Role), Content: m.Content, ToolCallID: m.ToolCallID}
+	var marked map[int]bool
+	if req.CacheControl {
+		marked = cacheBreakpoints(req.Messages)
+	}
+	for i, m := range req.Messages {
+		wm := wireMessage{Role: string(m.Role), Content: wireContent{Text: m.Content, Cache: marked[i]}, ToolCallID: m.ToolCallID}
 		for _, tc := range m.ToolCalls {
 			wm.ToolCalls = append(wm.ToolCalls, wireCall{
 				ID:       tc.ID,

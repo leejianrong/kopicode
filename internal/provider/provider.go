@@ -175,6 +175,15 @@ type Request struct {
 	// the type's own doc comment above.
 	Tools []parse.Schema
 
+	// CacheControl asks a live client to put an ephemeral cache breakpoint on
+	// the first system message and on the last user or assistant message, the
+	// form OpenRouter documents for Anthropic and Gemini routes that cache only
+	// on an explicit marker (KOP-251). It is off by default because a route that
+	// does not use it either ignores it (the pinned qwen/parasail route does:
+	// KOP-181) or could reject it, and because it changes the bytes of the body.
+	// A replay ignores it.
+	CacheControl bool
+
 	// Turn is the 1-based loop turn this request belongs to, matching the
 	// journal envelope's turn. Attempt is 1 for the first send of a turn and
 	// increments once per repair round trip — one per call to Complete,

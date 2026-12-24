@@ -58,6 +58,8 @@ type declaredConfig struct {
 	maxTokens    *int
 	// leftoverNote is 0 or 1 (ADR-0039); a flat file has no booleans.
 	leftoverNote *int
+	// cacheControl is 0 or 1 (KOP-251), for the same reason.
+	cacheControl *int
 	// editAftercare is 0 or 1 (ADR-0040), for the same reason.
 	editAftercare *int
 	// verifyChangedOnly is 0 or 1 (ADR-0042), for the same reason.
@@ -139,12 +141,13 @@ func parseDeclaredConfig(path, content string) (declaredConfig, error) {
 			"repair_budget":       &dc.repairBudget,
 			"max_tokens":          &dc.maxTokens,
 			"leftover_note":       &dc.leftoverNote,
+			"cache_control":       &dc.cacheControl,
 			"edit_aftercare":      &dc.editAftercare,
 			"verify_changed_only": &dc.verifyChangedOnly,
 		}[key]
 		if !ok {
 			return declaredConfig{}, usagef("%s:%d: %q is not a field a declared harness config can "+
-				"override; the tunable keys are base, max_turns, token_budget, repair_budget, max_tokens, leftover_note, edit_aftercare, verify_changed_only",
+				"override; the tunable keys are base, max_turns, token_budget, repair_budget, max_tokens, leftover_note, cache_control, edit_aftercare, verify_changed_only",
 				path, lineNo, key)
 		}
 
@@ -207,6 +210,12 @@ func resolveDeclared(dc declaredConfig) (Config, error) {
 			return Config{}, usagef("%s: leftover_note is %d; it is 0 (off) or 1 (on)", dc.path, *dc.leftoverNote)
 		}
 		cfg.LeftoverNote = *dc.leftoverNote == 1
+	}
+	if dc.cacheControl != nil {
+		if *dc.cacheControl != 0 && *dc.cacheControl != 1 {
+			return Config{}, usagef("%s: cache_control is %d; it is 0 (off) or 1 (on)", dc.path, *dc.cacheControl)
+		}
+		cfg.CacheControl = *dc.cacheControl == 1
 	}
 	if dc.editAftercare != nil {
 		if *dc.editAftercare != 0 && *dc.editAftercare != 1 {

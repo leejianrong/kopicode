@@ -59,6 +59,9 @@ type Overrides struct {
 	// LeftoverNote turns on the leftover-name note (ADR-0039). False means not
 	// given. Like the limits it changes the configuration and so the hash.
 	LeftoverNote bool
+	// CacheControl turns on the explicit cache marker (KOP-251). False means not
+	// given. Like the limits it changes the configuration and so the hash.
+	CacheControl bool
 	// EditAftercare turns on the note for an edit that left code that can never
 	// run (ADR-0040). False means not given. It changes the configuration and so
 	// the hash.
@@ -130,6 +133,10 @@ func BindLimits(fs *flag.FlagSet, o *Overrides) {
 	})
 	fs.BoolFunc("leftover-note", "after a passing verification, tell the model once if a name its own edits removed is still in the tree (off by default)", func(string) error {
 		o.LeftoverNote = true
+		return nil
+	})
+	fs.BoolFunc("cache-control", "mark the system message and the last user or assistant message with an ephemeral cache breakpoint, for a route that caches only on an explicit marker (off by default; a route that does not use it ignores it)", func(string) error {
+		o.CacheControl = true
 		return nil
 	})
 	fs.BoolFunc("edit-aftercare", "tell the model when an edit it just made left a Python line that can never run (off by default)", func(string) error {
@@ -448,6 +455,9 @@ func Resolve(dir string, o Overrides) (Selection, error) {
 	if o.LeftoverNote {
 		cfg.LeftoverNote = true
 	}
+	if o.CacheControl {
+		cfg.CacheControl = true
+	}
 	if o.EditAftercare {
 		cfg.EditAftercare = true
 	}
@@ -525,6 +535,9 @@ func resolveUnpinned(dir string, o Overrides, file, user FileConfig, namePrefix,
 	}
 	if o.LeftoverNote {
 		cfg.LeftoverNote = true
+	}
+	if o.CacheControl {
+		cfg.CacheControl = true
 	}
 	if o.EditAftercare {
 		cfg.EditAftercare = true
