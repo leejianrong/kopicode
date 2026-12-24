@@ -257,6 +257,13 @@ type Config struct {
 	// off, and in the hash only when set.
 	LeftoverNote bool
 
+	// CacheControl makes the request carry an ephemeral cache marker on the
+	// first system message and the last user or assistant message (KOP-251), for
+	// a route that caches only on an explicit marker. False is off, and in the
+	// hash only when set. It is not set on any registered model: the pinned
+	// qwen/parasail route caches implicitly and ignores it (KOP-181).
+	CacheControl bool
+
 	// EditAftercare makes the engine tell the model, on an applied edit's result,
 	// that the edit left a line that can never run (ADR-0040). False is off, and in
 	// the hash only when set. Detection and the journal field do not depend on it.

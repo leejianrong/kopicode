@@ -275,6 +275,11 @@ verification: if an identifier that two or more of the model's own edits removed
 the tree, the model is told once where. It exists for a rename that stops one place short while the tests still pass. It never
 blocks a stop, and each time it fires the journal holds a `LeftoverNoted` event ([ADR-0039](docs/adr/0039-leftover-name-note.md)).
 
+`--cache-control` (off by default; `cache_control = 1` in a declared harness config) puts an ephemeral cache marker on the system
+message and on the last user or assistant message, for a route that caches only on an explicit marker, such as Anthropic or Gemini
+through OpenRouter. It is not on for any registered model: the pinned `qwen/qwen3-coder-next` route caches implicitly and ignores it,
+and no marker has been checked live on a route that needs one, so what it saves is unmeasured (KOP-252).
+
 `--edit-aftercare` (off by default; `edit_aftercare = 1` in a declared harness config) tells the model, on the result of a Python edit,
 when the edit left a `return` or `raise` followed at the same indentation by a line that can never run, which is what a rewrite of
 a function looks like when the edit's range ended at its `def` line. The check itself always runs and is recorded on the `EditApplied`

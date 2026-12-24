@@ -115,6 +115,10 @@ func (c Config) hashWith(anchorVersion string) string {
 	if c.LeftoverNote {
 		p.bool("leftover_note", true)
 	}
+	// Likewise for the explicit cache marker (KOP-251).
+	if c.CacheControl {
+		p.bool("cache_control", true)
+	}
 	// Likewise for the edit-aftercare note (ADR-0040).
 	if c.EditAftercare {
 		p.bool("edit_aftercare", true)

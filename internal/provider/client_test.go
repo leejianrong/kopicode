@@ -1049,3 +1049,67 @@ func TestSessionIDIsSentAsAHeaderToOpenRouterOnly(t *testing.T) {
 		})
 	}
 }
+
+// TestCacheControlMarksTheSystemAndTheLastConversationMessage pins the request
+// shape KOP-251 sends: with CacheControl the first system message and the last
+// user or assistant message carry an ephemeral marker as a one-element parts
+// array, a tool result never does, and without it the body is the plain strings
+// it always was, <, > and & unescaped.
+func TestCacheControlMarksTheSystemAndTheLastConversationMessage(t *testing.T) {
+	f := loadFixture(t)
+	msgs := []provider.Message{
+		{Role: provider.RoleSystem, Content: "you are <kopicode> & friends"},
+		{Role: provider.RoleUser, Content: "fix it"},
+		{Role: provider.RoleAssistant, Content: "looking", ToolCalls: []provider.ToolCall{{ID: "c1", Name: "read_file", Arguments: json.RawMessage(`{"path":"a.go"}`)}}},
+		{Role: provider.RoleTool, Content: "package a", ToolCallID: "c1"},
+	}
+	capture := func(t *testing.T, on bool) []byte {
+		var body []byte
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ = io.ReadAll(r.Body)
+			writeSSE(t, w, f.Exchanges[0].Response.Stream)
+		}))
+		defer srv.Close()
+		req := request(f)
+		req.Messages = msgs
+		req.CacheControl = on
+		stream, err := newClient(t, srv).Complete(t.Context(), req)
+		if err != nil {
+			t.Fatalf("Complete: %v", err)
+		}
+		drain(t, stream)
+		_ = stream.Close()
+		return body
+	}
+
+	off := capture(t, false)
+	if bytes.Contains(off, []byte("cache_control")) {
+		t.Errorf("a request without CacheControl carries a marker: %s", off)
+	}
+	if !bytes.Contains(off, []byte(`"content":"you are <kopicode> & friends"`)) {
+		t.Errorf("the plain form changed: %s", off)
+	}
+
+	on := capture(t, true)
+	var got struct {
+		Messages []struct {
+			Role    string          `json:"role"`
+			Content json.RawMessage `json:"content"`
+		} `json:"messages"`
+	}
+	if err := json.Unmarshal(on, &got); err != nil {
+		t.Fatalf("decoding body: %v\n%s", err, on)
+	}
+	marked := func(raw json.RawMessage) bool {
+		return bytes.Contains(raw, []byte(`"cache_control":{"type":"ephemeral"}`))
+	}
+	want := []bool{true, false, true, false}
+	for i, w := range want {
+		if marked(got.Messages[i].Content) != w {
+			t.Errorf("message %d (%s) marked = %v, want %v: %s", i, got.Messages[i].Role, !w, w, got.Messages[i].Content)
+		}
+	}
+	if !bytes.Contains(on, []byte(`"text":"you are <kopicode> & friends"`)) {
+		t.Errorf("the marked form escaped the text: %s", on)
+	}
+}
