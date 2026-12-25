@@ -241,3 +241,5 @@ tree, live — is incompatible with running against a copy.
   day one, and CLAUDE.md is explicit that cuttlefish — not kopicode — is where that
   problem belongs. Nothing here should be read as a template for cuttlefish's isolation
   story; it would need its own, harder, ADR.
+
+*Update 2026-12-25:* [ADR-0048](0048-linux-shell-sandbox.md) (Proposed) reopens this on the ground that the fleet shape now exists: an opt-in Linux sandbox for `run_shell`, off by default. Nothing in this trust model changes unless it is accepted.
