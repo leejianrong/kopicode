@@ -1113,3 +1113,35 @@ func TestCacheControlMarksTheSystemAndTheLastConversationMessage(t *testing.T) {
 		t.Errorf("the marked form escaped the text: %s", on)
 	}
 }
+
+// KOP-255: the effort rides as OpenRouter's `reasoning.effort`, only when asked
+// for, and never to a custom endpoint, whose server is unknown.
+func TestEffortIsSentAsReasoningEffortOnlyToOpenRouter(t *testing.T) {
+	f := loadFixture(t)
+	capture := func(t *testing.T, effort string, opts ...provider.ClientOption) string {
+		var body []byte
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ = io.ReadAll(r.Body)
+			writeSSE(t, w, f.Exchanges[0].Response.Stream)
+		}))
+		defer srv.Close()
+		req := request(f)
+		req.Effort = effort
+		stream, err := newClient(t, srv, opts...).Complete(t.Context(), req)
+		if err != nil {
+			t.Fatalf("Complete: %v", err)
+		}
+		drain(t, stream)
+		_ = stream.Close()
+		return string(body)
+	}
+	if got := capture(t, ""); strings.Contains(got, "reasoning") {
+		t.Errorf("a request with no effort carries a reasoning field: %s", got)
+	}
+	if got := capture(t, "high"); !strings.Contains(got, `"reasoning":{"effort":"high"}`) {
+		t.Errorf("effort high: body lacks reasoning.effort: %s", got)
+	}
+	if got := capture(t, "high", provider.WithoutRouting()); strings.Contains(got, "reasoning") {
+		t.Errorf("a custom endpoint was sent an effort: %s", got)
+	}
+}

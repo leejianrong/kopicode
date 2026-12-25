@@ -280,6 +280,12 @@ message and on the last user or assistant message, for a route that caches only 
 through OpenRouter. It is not on for any registered model: the pinned `qwen/qwen3-coder-next` route caches implicitly and ignores it,
 and no marker has been checked live on a route that needs one, so what it saves is unmeasured (KOP-252).
 
+`--effort low|medium|high` (`effort = "high"` in a declared harness config) asks the provider for that reasoning effort, sent as
+`reasoning.effort` to OpenRouter and to the `codex` provider. It is unset by default, so the model uses its own, and a model that has no
+effort control may ignore it. A custom `--provider-url` is sent nothing and prints one note saying so. The OpenRouter field follows its
+documented shape, and the Codex one is not verified against the live subscription endpoint; neither has a measured effect on solve rate or
+cost here. The effort is in `SessionStarted` and in the harness hash, so a run with one is never pooled with a run without.
+
 `--edit-aftercare` (off by default; `edit_aftercare = 1` in a declared harness config) tells the model, on the result of a Python edit,
 when the edit left a `return` or `raise` followed at the same indentation by a line that can never run, which is what a rewrite of
 a function looks like when the edit's range ended at its `def` line. The check itself always runs and is recorded on the `EditApplied`

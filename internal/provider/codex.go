@@ -225,6 +225,13 @@ type responsesRequest struct {
 	Tools        []responsesTool `json:"tools,omitempty"`
 	Stream       bool            `json:"stream"`
 	Store        bool            `json:"store"`
+	// Reasoning carries the effort (KOP-255). Not verified against the live
+	// subscription endpoint; see the README.
+	Reasoning *responsesReasoning `json:"reasoning,omitempty"`
+}
+
+type responsesReasoning struct {
+	Effort string `json:"effort"`
 }
 
 // responsesItem is a message in the history.
@@ -304,6 +311,9 @@ func encodeResponses(req Request) ([]byte, error) {
 		}
 	}
 	w.Instructions = strings.Join(system, "\n\n")
+	if req.Effort != "" {
+		w.Reasoning = &responsesReasoning{Effort: req.Effort}
+	}
 
 	for _, d := range RenderTools(req.Tools) {
 		w.Tools = append(w.Tools, responsesTool{

@@ -62,6 +62,8 @@ type Overrides struct {
 	// CacheControl turns on the explicit cache marker (KOP-251). False means not
 	// given. Like the limits it changes the configuration and so the hash.
 	CacheControl bool
+	// Effort is --effort (KOP-255): "low", "medium" or "high". Empty means unset.
+	Effort string
 	// EditAftercare turns on the note for an edit that left code that can never
 	// run (ADR-0040). False means not given. It changes the configuration and so
 	// the hash.
@@ -137,6 +139,13 @@ func BindLimits(fs *flag.FlagSet, o *Overrides) {
 	})
 	fs.BoolFunc("cache-control", "mark the system message and the last user or assistant message with an ephemeral cache breakpoint, for a route that caches only on an explicit marker (off by default; a route that does not use it ignores it)", func(string) error {
 		o.CacheControl = true
+		return nil
+	})
+	fs.Func("effort", "reasoning effort to ask for: low, medium or high (default: the model's own). Sent to OpenRouter and the Codex provider, not to a custom --provider-url", func(v string) error {
+		if err := ValidateEffort(v); err != nil {
+			return err
+		}
+		o.Effort = v
 		return nil
 	})
 	fs.BoolFunc("edit-aftercare", "tell the model when an edit it just made left a Python line that can never run (off by default)", func(string) error {
@@ -262,6 +271,10 @@ type Selection struct {
 	// set the Pin is empty, the context window is unknown and the configuration
 	// name starts with [CodexConfigNamePrefix].
 	Provider string
+	// Notes are one-line messages for the person that a front end prints once
+	// at startup, such as an option the chosen provider ignores. Diagnostics
+	// only: not in the hash and not in the journal.
+	Notes []string
 
 	// ModelSource and HarnessSource say which rung of the precedence chain
 	// supplied each value. Diagnostics only — see [Source].
@@ -458,6 +471,9 @@ func Resolve(dir string, o Overrides) (Selection, error) {
 	if o.CacheControl {
 		cfg.CacheControl = true
 	}
+	if o.Effort != "" {
+		cfg.Effort = o.Effort
+	}
 	if o.EditAftercare {
 		cfg.EditAftercare = true
 	}
@@ -539,6 +555,9 @@ func resolveUnpinned(dir string, o Overrides, file, user FileConfig, namePrefix,
 	if o.CacheControl {
 		cfg.CacheControl = true
 	}
+	if o.Effort != "" {
+		cfg.Effort = o.Effort
+	}
 	if o.EditAftercare {
 		cfg.EditAftercare = true
 	}
@@ -561,6 +580,7 @@ func resolveUnpinned(dir string, o Overrides, file, user FileConfig, namePrefix,
 		},
 		ProviderURL:   providerURL,
 		Provider:      providerName,
+		Notes:         effortNotes(cfg.Effort, providerURL),
 		ModelSource:   modelSource,
 		HarnessSource: harnessSource,
 	}, nil

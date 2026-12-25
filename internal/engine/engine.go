@@ -573,6 +573,7 @@ func (e *Engine) Start(ctx context.Context) error {
 		Build:             e.cfg.Build,
 		ParentSession:     e.cfg.ParentSession,
 		Hooks:             journalHooks(e.cfg.Selection.Config.Hooks),
+		Effort:            e.cfg.Selection.Config.Effort,
 		ProtectedPaths:    e.cfg.ProtectedPaths,
 	})
 	if err != nil {

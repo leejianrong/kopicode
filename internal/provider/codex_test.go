@@ -429,3 +429,22 @@ func TestEncodeNeverSendsSamplingOrAPreviousResponse(t *testing.T) {
 		}
 	}
 }
+
+// KOP-255: the Responses body carries `reasoning.effort` only when asked for.
+// The field is not verified against the live subscription endpoint.
+func TestEncodeResponsesCarriesEffortOnlyWhenAsked(t *testing.T) {
+	off, err := encodeResponses(Request{ModelID: "m"})
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	if strings.Contains(string(off), "reasoning") {
+		t.Errorf("no effort, yet the body has a reasoning field: %s", off)
+	}
+	on, err := encodeResponses(Request{ModelID: "m", Effort: "low"})
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	if !strings.Contains(string(on), `"reasoning":{"effort":"low"}`) {
+		t.Errorf("effort low: %s", on)
+	}
+}

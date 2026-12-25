@@ -62,6 +62,7 @@ func fixtures() map[journal.Type]journal.Payload {
 			},
 			ParentSession:  "20261009T101112Z-ab12cd34",
 			ProtectedPaths: []string{"tests", "docs/adr"},
+			Effort:         "high",
 			Hooks: &journal.HookConfig{
 				PreTool:  []string{"scripts/guard", "--strict"},
 				PostTool: []string{"gofmt", "-l", "."},

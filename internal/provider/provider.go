@@ -184,6 +184,14 @@ type Request struct {
 	// A replay ignores it.
 	CacheControl bool
 
+	// Effort is the reasoning effort to ask for, "low", "medium" or "high", or ""
+	// for the model's own default (KOP-255). OpenRouter takes it as
+	// `reasoning.effort` and the Codex client as the Responses API's
+	// `reasoning.effort`; a custom endpoint is sent nothing, because its server
+	// is unknown. Empty adds no field to the body, so every recorded fixture
+	// keeps its bytes. A replay ignores it.
+	Effort string
+
 	// Turn is the 1-based loop turn this request belongs to, matching the
 	// journal envelope's turn. Attempt is 1 for the first send of a turn and
 	// increments once per repair round trip — one per call to Complete,

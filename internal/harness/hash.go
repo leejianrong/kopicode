@@ -119,6 +119,10 @@ func (c Config) hashWith(anchorVersion string) string {
 	if c.CacheControl {
 		p.bool("cache_control", true)
 	}
+	// Likewise for the reasoning effort (KOP-255).
+	if c.Effort != "" {
+		p.str("effort", c.Effort)
+	}
 	// Likewise for the edit-aftercare note (ADR-0040).
 	if c.EditAftercare {
 		p.bool("edit_aftercare", true)

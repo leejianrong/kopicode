@@ -672,6 +672,14 @@ type wireRequest struct {
 	TopP      float64 `json:"top_p,omitempty"`
 	MaxTokens int     `json:"max_tokens,omitempty"`
 	Seed      *int64  `json:"seed,omitempty"`
+	// Reasoning is OpenRouter's unified reasoning control (KOP-255). Present only
+	// when an effort was asked for and the route is OpenRouter's.
+	Reasoning *wireReasoning `json:"reasoning,omitempty"`
+}
+
+// wireReasoning is the body of the `reasoning` object.
+type wireReasoning struct {
+	Effort string `json:"effort"`
 }
 
 // wireMessage is one conversation entry on the wire.
@@ -763,6 +771,8 @@ func (c *Client) encode(req Request) ([]byte, error) {
 	}
 	if c.noRouting {
 		w.Provider = nil
+	} else if req.Effort != "" {
+		w.Reasoning = &wireReasoning{Effort: req.Effort}
 	}
 	var marked map[int]bool
 	if req.CacheControl {

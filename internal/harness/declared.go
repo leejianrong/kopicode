@@ -64,6 +64,8 @@ type declaredConfig struct {
 	editAftercare *int
 	// verifyChangedOnly is 0 or 1 (ADR-0042), for the same reason.
 	verifyChangedOnly *int
+	// effort is a string, "low", "medium" or "high" (KOP-255).
+	effort string
 }
 
 // LoadDeclaredConfig reads the declared-config file at path and resolves it into
@@ -135,6 +137,18 @@ func parseDeclaredConfig(path, content string) (declaredConfig, error) {
 			continue
 		}
 
+		if key == "effort" {
+			value, err := parseString(rest)
+			if err != nil {
+				return declaredConfig{}, usagef("%s:%d: effort = %s", path, lineNo, err)
+			}
+			if err := ValidateEffort(value); err != nil {
+				return declaredConfig{}, usagef("%s:%d: effort = %q; %v", path, lineNo, value, err)
+			}
+			dc.effort = value
+			continue
+		}
+
 		target, ok := map[string]**int{
 			"max_turns":           &dc.maxTurns,
 			"token_budget":        &dc.tokenBudget,
@@ -147,7 +161,7 @@ func parseDeclaredConfig(path, content string) (declaredConfig, error) {
 		}[key]
 		if !ok {
 			return declaredConfig{}, usagef("%s:%d: %q is not a field a declared harness config can "+
-				"override; the tunable keys are base, max_turns, token_budget, repair_budget, max_tokens, leftover_note, cache_control, edit_aftercare, verify_changed_only",
+				"override; the tunable keys are base, max_turns, token_budget, repair_budget, max_tokens, leftover_note, cache_control, effort, edit_aftercare, verify_changed_only",
 				path, lineNo, key)
 		}
 
@@ -216,6 +230,9 @@ func resolveDeclared(dc declaredConfig) (Config, error) {
 			return Config{}, usagef("%s: cache_control is %d; it is 0 (off) or 1 (on)", dc.path, *dc.cacheControl)
 		}
 		cfg.CacheControl = *dc.cacheControl == 1
+	}
+	if dc.effort != "" {
+		cfg.Effort = dc.effort
 	}
 	if dc.editAftercare != nil {
 		if *dc.editAftercare != 0 && *dc.editAftercare != 1 {

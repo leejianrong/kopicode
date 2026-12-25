@@ -264,6 +264,11 @@ type Config struct {
 	// qwen/parasail route caches implicitly and ignores it (KOP-181).
 	CacheControl bool
 
+	// Effort is the reasoning effort asked of a provider that has one, "low",
+	// "medium" or "high" (KOP-255). Empty is the model's own default, and in the
+	// hash only when set. A custom provider URL is sent nothing and the run says so.
+	Effort string
+
 	// EditAftercare makes the engine tell the model, on an applied edit's result,
 	// that the edit left a line that can never run (ADR-0040). False is off, and in
 	// the hash only when set. Detection and the journal field do not depend on it.
@@ -755,4 +760,24 @@ type Hooks struct {
 // Any reports whether a hook command is set. Tools alone does nothing.
 func (h Hooks) Any() bool {
 	return len(h.PreTool) > 0 || len(h.PostTool) > 0 || len(h.Stop) > 0
+}
+
+// ValidateEffort says whether v is a reasoning effort this harness passes on:
+// "low", "medium" or "high" (KOP-255). Other levels some providers offer are
+// not accepted until one has been checked against a live route.
+func ValidateEffort(v string) error {
+	switch v {
+	case "low", "medium", "high":
+		return nil
+	}
+	return fmt.Errorf("want low, medium or high")
+}
+
+// effortNotes is the startup note for a reasoning effort the chosen route will
+// not receive. A custom endpoint is sent nothing because its server is unknown.
+func effortNotes(effort, providerURL string) []string {
+	if effort == "" || providerURL == "" {
+		return nil
+	}
+	return []string{"kopicode: --effort " + effort + " is not sent to a custom provider URL; the endpoint's own default applies"}
 }
