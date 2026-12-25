@@ -155,6 +155,9 @@ type SessionStarted struct {
 	// is byte-identical to what it was before hooks existed, and a run is never
 	// compared against one with a different gate.
 	Hooks *HookConfig `json:"hooks,omitempty"`
+	// Effort is the reasoning effort the session asked for (KOP-255). Absent
+	// when none was, so a session that asks for none records what it always did.
+	Effort string `json:"effort,omitempty"`
 	// ProtectedPaths are the paths the caller told this session not to change
 	// (ADR-0037), as declared. Absent when there were none, so a session that
 	// protects nothing records exactly what it did before, and a run with a

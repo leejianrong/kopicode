@@ -234,6 +234,9 @@ func runPrint(args []string, stdout, stderr io.Writer) int {
 		}
 		return exitHarness
 	}
+	for _, n := range selection.Notes {
+		say(stderr, "%s\n", n)
+	}
 
 	// A new session is told which skills the repository ships, as the REPL's is
 	// (ADR-0025, KOP-159). The engine ignores it when resuming.

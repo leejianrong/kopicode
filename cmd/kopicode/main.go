@@ -265,6 +265,9 @@ func interactive(args []string, _, stderr io.Writer) int {
 		}
 		return exitHarness
 	}
+	for _, n := range selection.Notes {
+		say(stderr, "%s\n", n)
+	}
 
 	// Which rung of the precedence chain answered is diagnostics, not session
 	// content: the journal records the resolved values because those identify

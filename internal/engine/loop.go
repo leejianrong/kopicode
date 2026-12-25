@@ -325,6 +325,7 @@ func (e *Engine) call(ctx context.Context, turn, attempt int) (provider.Reply, S
 		Tools:    e.wireTools(),
 		// An explicit cache marker, for a route that caches only on one (KOP-251).
 		CacheControl: e.cfg.Selection.Config.CacheControl,
+		Effort:       e.cfg.Selection.Config.Effort,
 		Turn:         turn,
 		Attempt:      attempt,
 		// One stable id for the whole session, so OpenRouter keeps routing to the
