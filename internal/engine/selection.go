@@ -65,6 +65,9 @@ func BindProviderFlag(fs *flag.FlagSet, o *SelectionOverrides) { harness.BindPro
 // spell it.
 const ProviderCodex = harness.ProviderCodex
 
+// ProviderAnthropic is the Anthropic provider's name (ADR-0049).
+const ProviderAnthropic = harness.ProviderAnthropic
+
 // ValidateProviderURL checks a custom provider URL (ADR-0027) and returns it
 // normalised, or a usage error. A resident front end calls it at startup so a
 // bad --provider-url is refused before any session is asked for.

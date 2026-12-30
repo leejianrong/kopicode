@@ -520,6 +520,15 @@ func streamIdleOption() (provider.ClientOption, error) {
 	return provider.WithStreamIdleTimeout(d), nil
 }
 
+// AnthropicAPIKeyEnv is the credential for the Anthropic provider (ADR-0049): the
+// name Anthropic's own SDKs read. It is never sent anywhere but api.anthropic.com
+// (or a test server), and OPENROUTER_API_KEY is never sent there.
+const AnthropicAPIKeyEnv = "ANTHROPIC_API_KEY"
+
+// ErrNoAnthropicKey is returned when the Anthropic provider is selected and
+// ANTHROPIC_API_KEY is unset.
+var ErrNoAnthropicKey = errors.New("engine: ANTHROPIC_API_KEY is not set")
+
 // ErrNoCodexLogin is returned when the Codex provider (ADR-0035) is selected and
 // Codex CLI's login cannot be used: absent, not private to the user, not a ChatGPT
 // sign-in, malformed or expired. The wrapped error says which and what to do; none
@@ -1199,6 +1208,12 @@ func requireProviderCredential(opts Options) error {
 		_, err := loadCodexCredentials(opts)
 		return err
 	}
+	if opts.Selection.Provider == harness.ProviderAnthropic {
+		if os.Getenv(AnthropicAPIKeyEnv) == "" {
+			return ErrNoAnthropicKey
+		}
+		return nil
+	}
 	if u := opts.Selection.ProviderURL; u != "" {
 		if os.Getenv(CustomAPIKeyEnv) == "" && !harness.ProviderURLIsLoopback(u) {
 			return ErrNoCustomAPIKey
@@ -1250,6 +1265,9 @@ func openProvider(opts Options, jrn journal.Journal) (Provider, error) {
 
 	if opts.Selection.Provider == harness.ProviderCodex {
 		return openCodexProvider(opts, jrn)
+	}
+	if opts.Selection.Provider == harness.ProviderAnthropic {
+		return openAnthropicProvider(opts, jrn)
 	}
 	if u := opts.Selection.ProviderURL; u != "" {
 		return openCustomProvider(opts, u, jrn)
@@ -1317,6 +1335,34 @@ func openCodexProvider(opts Options, jrn journal.Journal) (Provider, error) {
 	c, err := provider.NewCodexClient(creds, clientOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("engine: building the Codex client: %w", err)
+	}
+	return c, nil
+}
+
+// openAnthropicProvider builds the client for the Anthropic provider (ADR-0049).
+// No pin and no OpenRouter key: the only credential is ANTHROPIC_API_KEY, sent
+// only to Anthropic. ProviderBaseURL redirects it for tests.
+func openAnthropicProvider(opts Options, jrn journal.Journal) (Provider, error) {
+	key := os.Getenv(AnthropicAPIKeyEnv)
+	if key == "" {
+		return nil, ErrNoAnthropicKey
+	}
+	idle, err := streamIdle()
+	if err != nil {
+		return nil, err
+	}
+	clientOpts := []provider.AnthropicOption{
+		provider.WithAnthropicRetryObserver(journalRetryObserver(jrn)),
+		provider.WithAnthropicStreamIdleTimeout(idle),
+		provider.WithAnthropicLogger(slog.Default()),
+	}
+	if opts.ProviderBaseURL != "" {
+		clientOpts = append(clientOpts, provider.WithAnthropicBaseURL(opts.ProviderBaseURL))
+	}
+	slog.Debug("connecting to the Anthropic provider", "host", harness.AnthropicHost, "model", opts.Selection.ModelID)
+	c, err := provider.NewAnthropicClient(provider.NewAPIKey(key), clientOpts...)
+	if err != nil {
+		return nil, fmt.Errorf("engine: building the Anthropic client: %w", err)
 	}
 	return c, nil
 }

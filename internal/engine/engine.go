@@ -641,8 +641,11 @@ func (e *Engine) append(ctx context.Context, turn int, payload journal.Payload) 
 // custom endpoint's (ADR-0027) or the Codex backend's (ADR-0035), and "" for
 // OpenRouter.
 func providerHostOf(sel Selection) string {
-	if sel.Provider == harness.ProviderCodex {
+	switch sel.Provider {
+	case harness.ProviderCodex:
 		return harness.CodexHost
+	case harness.ProviderAnthropic:
+		return harness.AnthropicHost
 	}
 	return harness.ProviderHost(sel.ProviderURL)
 }
