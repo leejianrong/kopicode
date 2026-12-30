@@ -3,6 +3,8 @@ package engine_test
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -291,5 +293,37 @@ func TestConsentIsNotAskedForAReadOnlySession(t *testing.T) {
 		case journal.TypePermissionRequested, journal.TypePermissionDecided:
 			t.Errorf("a read-only session journaled %s", ev.Type())
 		}
+	}
+}
+
+// TestPlanModeRefusesShellUnderAutoAndEndsOnlyWhenTheSessionSaysSo (KOP-258): in
+// plan mode the shell does not run even where auto would run it unasked, nothing
+// is put to a person, and after SetPlan(false) the same call runs.
+func TestPlanModeRefusesShellUnderAutoAndEndsOnlyWhenTheSessionSaysSo(t *testing.T) {
+	for _, plan := range []bool{true, false} {
+		replies := []scriptedReply{
+			{calls: []wireCall{nativeCall("call-shell", tools.ToolRunShell, `{"command":"touch marker.txt"}`)},
+				usage: wireUsage{Prompt: 10, Completion: 5, Total: 15}},
+			{text: "ok.", usage: wireUsage{Prompt: 20, Completion: 4, Total: 24}},
+		}
+		prov := script(t, replies, oneAttemptPerTurn(2))
+		s, _ := openWithProvider(t, prov, engine.Options{ConsentMode: engine.ConsentAuto, PlanMode: true})
+		if !s.Plan() {
+			t.Fatal("the session did not start in plan mode")
+		}
+		if !plan {
+			s.SetPlan(false)
+		}
+		if _, err := s.Run(t.Context(), "make a file"); err != nil {
+			t.Logf("Run: %v", err)
+		}
+		_, statErr := os.Stat(filepath.Join(s.Dir(), "marker.txt"))
+		if plan && statErr == nil {
+			t.Error("the shell ran in plan mode")
+		}
+		if !plan && statErr != nil {
+			t.Errorf("the shell did not run after plan mode ended: %v", statErr)
+		}
+		_ = s.Close(t.Context())
 	}
 }

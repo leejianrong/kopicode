@@ -159,6 +159,10 @@ type Config struct {
 	// there is nothing to switch.
 	Mode ModeControl
 
+	// Plan drives /plan (KOP-258): whether plan mode is on, and a setter.
+	// Optional; nil makes /plan say it is not available.
+	Plan PlanControl
+
 	// Skills finds the session's skills for /skills, /<skill> and Tab (ADR-0025).
 	// Optional; nil leaves all three out.
 	Skills SkillsFunc
@@ -198,6 +202,7 @@ type Loop struct {
 	maxTurns int
 	usage    UsageFunc
 	mode     ModeControl
+	plan     PlanControl
 	skills   SkillsFunc
 
 	handoffCtl HandoffControl
@@ -339,6 +344,9 @@ func (l *Loop) loop(ctx context.Context) (engine.Stop, error) {
 			continue
 		case commandMode:
 			l.switchMode(arg)
+			continue
+		case commandPlan:
+			l.switchPlan(arg)
 			continue
 		case commandSkills:
 			l.showSkills()
@@ -508,6 +516,7 @@ const (
 	commandExit
 	commandContext
 	commandMode
+	commandPlan
 	commandSkills
 	commandHandoff
 	commandSlash
@@ -531,6 +540,8 @@ func command(line string) (lineCommand, string) {
 		return commandSlash, ""
 	case "/mode":
 		return commandMode, strings.Join(fields[1:], " ")
+	case "/plan":
+		return commandPlan, strings.Join(fields[1:], " ")
 	}
 	return commandNone, ""
 }

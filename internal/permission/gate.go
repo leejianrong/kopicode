@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 )
 
 // Gate applies the engine's classification rules and routes what is left to a
@@ -40,6 +41,12 @@ type Gate struct {
 	// protected are the resolved paths a write may not land under (ADR-0037).
 	// Set once by [Gate.SetProtected], before the gate is shared.
 	protected []string
+
+	// plan is plan mode (ADR-0034 amendment 1, KOP-258): file writes, shell and MCP
+	// calls are all refused, in every consent mode, before any policy is asked. It
+	// is atomic because the REPL's /plan flips it between turns while the loop may
+	// be reading it, and leaving it is the person's act and never the model's.
+	plan atomic.Bool
 
 	mu     sync.Mutex
 	grants map[grant]bool
@@ -92,6 +99,21 @@ func New(root string, resolver Resolver, policy Policy) (*Gate, error) {
 // It must be called before the gate is shared between goroutines; it is not
 // guarded, because a session's read-only declaration is made once, at open.
 func (g *Gate) SetReadOnly(readOnly bool) { g.readOnly = readOnly }
+
+// SetPlan turns plan mode on or off. Unlike read-only, plan mode also refuses
+// shell, since a shell line cannot be made read-only, so it holds under every
+// consent mode, auto included.
+func (g *Gate) SetPlan(on bool) { g.plan.Store(on) }
+
+// Plan reports whether plan mode is on.
+func (g *Gate) Plan() bool { return g.plan.Load() }
+
+// ErrPlanMode is joined onto the refusal of a write, a shell command or an MCP
+// call in plan mode, with ErrReadOnly so a caller that already handles the
+// read-only refusal handles this too.
+var ErrPlanMode = errors.New("session is in plan mode")
+
+const planAdvice = "plan mode is on: read, search and plan, and do not change anything; the user ends it with /plan off"
 
 // Root returns the resolved repo root the gate judges containment against.
 func (g *Gate) Root() string { return g.root }
@@ -202,6 +224,9 @@ func (g *Gate) classify(a Action) (Request, bool, error) {
 		return Request{}, false, nil
 
 	case OperationWrite:
+		if g.plan.Load() {
+			return Request{}, false, denied(errors.Join(ErrPlanMode, ErrReadOnly), "%s: file edits are refused: %s", a.Tool, planAdvice)
+		}
 		if g.readOnly {
 			return Request{}, false, denied(ErrReadOnly, "%s: file edits are refused in a read-only session", a.Tool)
 		}
@@ -228,6 +253,9 @@ func (g *Gate) classify(a Action) (Request, bool, error) {
 		}, true, nil
 
 	case OperationShell:
+		if g.plan.Load() {
+			return Request{}, false, denied(errors.Join(ErrPlanMode, ErrReadOnly), "%s: shell is refused: %s", a.Tool, planAdvice)
+		}
 		if len(a.Command) == 0 {
 			return Request{}, false, denied(ErrInvalidAction, "%s: shell with no command", a.Tool)
 		}
@@ -245,6 +273,9 @@ func (g *Gate) classify(a Action) (Request, bool, error) {
 		}
 		// A server's tool may write anywhere, so a read-only session and a session
 		// with protected paths cannot let one through (ADR-0046 decision 7).
+		if g.plan.Load() {
+			return Request{}, false, denied(errors.Join(ErrPlanMode, ErrReadOnly), "%s: MCP tools are refused: %s", a.Tool, planAdvice)
+		}
 		if g.readOnly {
 			return Request{}, false, denied(ErrReadOnly, "%s: MCP tools are refused in a read-only session; they may write", a.Tool)
 		}

@@ -210,6 +210,17 @@ last one. The list exists only as those journaled calls, so it survives `--resum
 checklist each time it changes. Off by default, and unmeasured: the tool definition costs a weak model context,
 and no gain is claimed.
 
+## Plan mode
+
+`kopicode --plan` (REPL), `kopicode run --print --plan`, `session.start` with `plan_mode: true` on `serve` and
+`kopicode mcp` start a session that can read, search, ask and keep a `todo` list, and nothing else: the gate refuses
+file writes, shell and MCP calls before any consent policy is asked, so it holds under `auto` too (which
+`read_only` cannot, because shell can write). The refusal says plan mode is on. In the REPL, `/plan on` and
+`/plan off` switch it, and only that command, typed by you, ends it; over `serve` and `mcp` it ends with a new session.
+Nothing waits for an approval of the plan
+([ADR-0034](docs/adr/0034-reminders-todo-and-turn-warnings.md) amendment 1). A plan-mode toggle is not journaled, but
+every refusal is, as a tool result. Feature name `session.plan_mode`.
+
 ## Reference
 
 **Your own defaults** live in `~/.config/kopicode/config.toml` (`$XDG_CONFIG_HOME/kopicode` or

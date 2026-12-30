@@ -181,6 +181,7 @@ func runPrint(args []string, stdout, stderr io.Writer) int {
 	// always-interactive mode exclusive, and a human at a terminal has no use
 	// for a policy file answering questions on their behalf.
 	protect := bindProtectFlag(fs)
+	planFlag := fs.Bool("plan", false, "run in plan mode: the model can read and search but not write, run shell or call MCP tools")
 	policyFile := fs.String("policy-file", "", "load a declared-allowlist policy file (ADR-0011) and let "+
 		"it answer shell/write consent instead of refusing everything; unset means the existing default, "+
 		"refuse everything")
@@ -250,7 +251,7 @@ func runPrint(args []string, stdout, stderr io.Writer) int {
 		say(stderr, "kopicode: %v\n", ierr)
 		return exitUsage
 	}
-	opts := engine.Options{Dir: dir, Selection: selection, Skills: engine.RepoSkills(dir), ProtectedPaths: protected, SessionID: newID}
+	opts := engine.Options{Dir: dir, Selection: selection, Skills: engine.RepoSkills(dir), ProtectedPaths: protected, SessionID: newID, PlanMode: *planFlag}
 	if *resume != "" {
 		opts.SessionID = *resume
 		opts.Resume = true

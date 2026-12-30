@@ -106,6 +106,11 @@ type StartParams struct {
 	// usage error under ConsentAuto, which would run shell unasked.
 	ReadOnly bool
 
+	// PlanMode starts the session in plan mode (KOP-258): the gate refuses file
+	// writes, shell and MCP calls in every consent mode, and the model can read,
+	// search and keep a todo list. Unlike ReadOnly it is allowed under ConsentAuto.
+	PlanMode bool
+
 	// ProtectedPaths are paths inside Dir the session may not change (ADR-0037):
 	// the file tools refuse a write under one, in every consent mode, and the
 	// shell policies refuse a line whose write target they can see is under one.
@@ -712,6 +717,7 @@ func (m *Manager) buildConsentOptions(p StartParams, opts *engine.Options) *Erro
 			"use %q or %q", ConsentAuto, ConsentRemoteInteractive, ConsentUnattendedPolicy)
 	}
 	opts.ReadOnly = p.ReadOnly
+	opts.PlanMode = p.PlanMode
 	if err := engine.ValidateProtectedPaths(p.ProtectedPaths); err != nil {
 		return errf(KindUsage, "protected_paths: %v", err)
 	}
