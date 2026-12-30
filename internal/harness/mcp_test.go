@@ -91,3 +91,19 @@ func TestDeclaredServersChangeTheHashOnlyWhenPresent(t *testing.T) {
 		t.Errorf("a session with none must keep its hash")
 	}
 }
+
+func TestTodoMovesTheHashOnlyWhenSet(t *testing.T) {
+	t.Setenv("KOPICODE_HOME", t.TempDir())
+	dir := t.TempDir()
+	base, err := Resolve(dir, Overrides{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	on, err := Resolve(dir, Overrides{Todo: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !on.Config.Todo || on.Config.Hash() == base.Config.Hash() || base.Config.Todo {
+		t.Errorf("todo: base %v on %v", base.Config.Todo, on.Config.Todo)
+	}
+}

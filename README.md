@@ -201,6 +201,15 @@ journaled (the request clips it to 1 KiB). **Every call asks**, showing the serv
 nothing. Only stdio servers are supported, and `serve`, `mcp`, `run --print` and `kopibench` do not
 start any. Not verified against a third-party server yet: the tests use a fake one.
 
+## Todo list
+
+`--todo` (or `todo = 1` in a declared harness config) gives the model a flat `todo` tool
+([ADR-0034](docs/adr/0034-reminders-todo-and-turn-warnings.md)). Each call sends the whole list
+(`items` of `text` and `status`: `pending`, `in_progress` or `done`, at most one `in_progress`) and replaces the
+last one. The list exists only as those journaled calls, so it survives `--resume`; the REPL prints it as a
+checklist each time it changes. Off by default, and unmeasured: the tool definition costs a weak model context,
+and no gain is claimed.
+
 ## Reference
 
 **Your own defaults** live in `~/.config/kopicode/config.toml` (`$XDG_CONFIG_HOME/kopicode` or

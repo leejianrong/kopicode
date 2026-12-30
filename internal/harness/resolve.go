@@ -72,6 +72,8 @@ type Overrides struct {
 	// run (ADR-0040). False means not given. It changes the configuration and so
 	// the hash.
 	EditAftercare bool
+	// Todo is --todo: offer the flat todo tool (ADR-0034).
+	Todo bool
 	// VerifyChangedOnly turns on verification only after a turn that changed the
 	// tree (ADR-0042). False means not given. It changes the configuration and so
 	// the hash.
@@ -166,6 +168,10 @@ func BindLimits(fs *flag.FlagSet, o *Overrides) {
 			return err
 		}
 		o.Effort = v
+		return nil
+	})
+	fs.BoolFunc("todo", "offer the model a flat todo tool whose one call replaces the whole list, shown in the REPL (off by default)", func(string) error {
+		o.Todo = true
 		return nil
 	})
 	fs.BoolFunc("edit-aftercare", "tell the model when an edit it just made left a Python line that can never run (off by default)", func(string) error {
@@ -511,6 +517,9 @@ func Resolve(dir string, o Overrides) (Selection, error) {
 	if o.EditAftercare {
 		cfg.EditAftercare = true
 	}
+	if o.Todo {
+		cfg.Todo = true
+	}
 	if o.VerifyChangedOnly {
 		cfg.VerifyChangedOnly = true
 	}
@@ -601,6 +610,9 @@ func resolveUnpinned(dir string, o Overrides, file, user FileConfig, namePrefix,
 	}
 	if o.EditAftercare {
 		cfg.EditAftercare = true
+	}
+	if o.Todo {
+		cfg.Todo = true
 	}
 	if o.VerifyChangedOnly {
 		cfg.VerifyChangedOnly = true

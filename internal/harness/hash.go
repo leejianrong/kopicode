@@ -136,6 +136,10 @@ func (c Config) hashWith(anchorVersion string) string {
 	if c.EditAftercare {
 		p.bool("edit_aftercare", true)
 	}
+	// Likewise for the todo tool (ADR-0034).
+	if c.Todo {
+		p.bool("todo", true)
+	}
 	// Likewise for verifying only a changed tree (ADR-0042).
 	if c.VerifyChangedOnly {
 		p.bool("verify_changed_only", true)
