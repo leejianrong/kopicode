@@ -435,11 +435,16 @@ func New(cfg Config) (*Engine, error) {
 	if cfg.Catalogue == nil {
 		cfg.Catalogue = cat
 	}
+	// mcpSet also carries the todo tool: both are tools added to the static table
+	// for one session, so they share the dispatch and wire plumbing.
 	var mcp *mcpSet
-	if len(cfg.MCP) > 0 {
+	if len(cfg.MCP) > 0 || cfg.Selection.Config.Todo {
 		var merr error
 		if mcp, merr = newMCPSet(cfg.MCP); merr != nil {
 			return nil, fmt.Errorf("%w: %w", ErrConfig, merr)
+		}
+		if cfg.Selection.Config.Todo {
+			mcp.add(todoEntry())
 		}
 		extra := make(map[string]parse.Schema, len(mcp.schemas))
 		for _, s := range mcp.schemas {

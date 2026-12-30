@@ -71,6 +71,11 @@ func (l *Loop) Render(e engine.Event) {
 		// text stays in the record for whoever is measuring the parser.
 
 	case engine.EventToolCallParsed:
+		if e.Tool == engine.ToolTodo && strings.HasPrefix(e.Detail, "\n") {
+			l.tag("todo", "list updated")
+			l.indent(strings.TrimPrefix(e.Detail, "\n"))
+			break
+		}
 		l.tag("tool", strings.TrimSpace(e.Tool+" "+e.Detail))
 
 	case engine.EventToolCallRepaired:

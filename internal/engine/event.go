@@ -322,6 +322,11 @@ func eventOf(ev journal.Event) Event {
 		base.Kind = EventToolCallParsed
 		base.Tool = p.Tool
 		base.Detail = summarise(string(p.Args))
+		if p.Tool == ToolTodo {
+			if list := TodoDisplay(p.Args); list != "" {
+				base.Detail = "\n" + list
+			}
+		}
 		base.Reason = p.Route
 		base.Size = int64(len(p.Args))
 

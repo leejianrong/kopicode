@@ -40,6 +40,12 @@ type mcpSet struct {
 	schemas []parse.Schema
 }
 
+// add registers one more session tool.
+func (s *mcpSet) add(e toolEntry) {
+	s.entries[e.name] = e
+	s.schemas = append(s.schemas, e.schema)
+}
+
 // startMCP starts each declared server in dir. A server that cannot start fails
 // the open: the person declared it, and a session that quietly lacks it is not the
 // session they asked for. Started servers are returned even on error so the caller

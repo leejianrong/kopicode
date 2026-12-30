@@ -65,6 +65,8 @@ type declaredConfig struct {
 	cacheControl *int
 	// editAftercare is 0 or 1 (ADR-0040), for the same reason.
 	editAftercare *int
+	// todo is 0 or 1 (ADR-0034).
+	todo *int
 	// verifyChangedOnly is 0 or 1 (ADR-0042), for the same reason.
 	verifyChangedOnly *int
 	// effort is a string, "low", "medium" or "high" (KOP-255).
@@ -162,11 +164,12 @@ func parseDeclaredConfig(path, content string) (declaredConfig, error) {
 			"leftover_note":       &dc.leftoverNote,
 			"cache_control":       &dc.cacheControl,
 			"edit_aftercare":      &dc.editAftercare,
+			"todo":                &dc.todo,
 			"verify_changed_only": &dc.verifyChangedOnly,
 		}[key]
 		if !ok {
 			return declaredConfig{}, usagef("%s:%d: %q is not a field a declared harness config can "+
-				"override; the tunable keys are base, max_turns, token_budget, repair_budget, max_tokens, turn_warning, reminder_every, leftover_note, cache_control, effort, edit_aftercare, verify_changed_only",
+				"override; the tunable keys are base, max_turns, token_budget, repair_budget, max_tokens, turn_warning, reminder_every, leftover_note, cache_control, effort, edit_aftercare, todo, verify_changed_only",
 				path, lineNo, key)
 		}
 
@@ -250,6 +253,12 @@ func resolveDeclared(dc declaredConfig) (Config, error) {
 	}
 	if dc.effort != "" {
 		cfg.Effort = dc.effort
+	}
+	if dc.todo != nil {
+		if *dc.todo != 0 && *dc.todo != 1 {
+			return Config{}, usagef("%s: todo is %d; it is 0 (off) or 1 (on)", dc.path, *dc.todo)
+		}
+		cfg.Todo = *dc.todo == 1
 	}
 	if dc.editAftercare != nil {
 		if *dc.editAftercare != 0 && *dc.editAftercare != 1 {

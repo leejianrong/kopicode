@@ -288,6 +288,10 @@ type Config struct {
 	// the hash only when set. Detection and the journal field do not depend on it.
 	EditAftercare bool
 
+	// Todo offers the model the flat todo tool (ADR-0034 decision 4, KOP-257): one
+	// call replaces the whole list. False is off, and in the hash only when set.
+	Todo bool
+
 	// VerifyChangedOnly makes the engine run forced verification only after a turn
 	// whose mutating calls changed the tree (ADR-0042). False is today's rule: any
 	// turn that ran a mutating tool, a shell included, is verified. In the hash only
