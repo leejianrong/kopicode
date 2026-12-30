@@ -1,6 +1,7 @@
 package permission_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/leejianrong/kopicode/internal/permission"
@@ -78,5 +79,35 @@ func TestAllowMCPMatchesExactPairsOnly(t *testing.T) {
 	}
 	if _, err := pol.WithMCP([][]string{{"only-one"}}); err == nil {
 		t.Error("a one-name entry was accepted")
+	}
+}
+
+func TestPlanModeRefusesWritesShellAndMCPInEveryPolicyAndLeavesReads(t *testing.T) {
+	d := newDirs(t)
+	auto, err := permission.NewAuto(d.root, fsResolver{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	policies := map[string]permission.Policy{"ask-yes": mustAsk(t, permission.VerdictAllow), "auto": auto}
+	for name, p := range policies {
+		g := mustGate(t, d.root, fsResolver{}, p)
+		g.SetPlan(true)
+		for what, a := range map[string]permission.Action{
+			"write": {ID: "1", Tool: "write_file", Operation: permission.OperationWrite, Path: d.root + "/a.go"},
+			"shell": {ID: "2", Tool: "run_shell", Operation: permission.OperationShell, Command: []string{"ls"}},
+			"mcp":   mcpAction("tracker", "search", "{}"),
+		} {
+			out, err := g.Check(t.Context(), a)
+			if err == nil || out.Allowed || !errors.Is(err, permission.ErrPlanMode) || !errors.Is(err, permission.ErrReadOnly) {
+				t.Errorf("%s/%s: allowed or wrong error: %+v, %v", name, what, out, err)
+			}
+		}
+		if out, err := g.Check(t.Context(), permission.Action{ID: "3", Tool: "read_file", Operation: permission.OperationRead, Path: d.root + "/a.go"}); err != nil || !out.Allowed {
+			t.Errorf("%s: a read was refused in plan mode: %v", name, err)
+		}
+		g.SetPlan(false)
+		if out, err := g.Check(t.Context(), permission.Action{ID: "4", Tool: "write_file", Operation: permission.OperationWrite, Path: d.root + "/a.go"}); err != nil || !out.Allowed {
+			t.Errorf("%s: a write was still refused after /plan off: %v", name, err)
+		}
 	}
 }

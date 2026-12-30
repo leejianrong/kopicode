@@ -198,6 +198,7 @@ func interactive(args []string, _, stderr io.Writer) int {
 	mode := fs.String("mode", "", "consent mode to start in: default (ask before shell and outside writes) or auto (see /mode); default_mode in the user config sets it when this is not given")
 	debug := fs.Bool("debug", false, "engine diagnostics on stderr")
 	protect := bindProtectFlag(fs)
+	planFlag := fs.Bool("plan", false, "start in plan mode: the model can read and search but not write, run shell or call MCP tools; /plan off ends it")
 	// --resume is deliberately minimal: the id of an existing session, and
 	// nothing to help find one. `kopicode sessions` (KAN-941) is what finds
 	// one; this flag stays a single string because resuming is one fact
@@ -299,6 +300,7 @@ func interactive(args []string, _, stderr io.Writer) int {
 		AutoNeverAllow:   selection.Settings.AutoNeverAllow,
 		UserInstructions: engine.UserAgentsPath(),
 		ProtectedPaths:   protected,
+		PlanMode:         *planFlag,
 	}
 	std := stdio(stderr)
 	switch {
@@ -505,6 +507,7 @@ func openAndDriveSession(std streams, opts engine.Options, open func(context.Con
 		Skills: func() ([]engine.Skill, []string) {
 			return engine.DiscoverSkills(opts.Dir, opts.Selection.Settings.SkillsPaths)
 		},
+		Plan: repl.PlanControl{On: func() bool { return sess.Plan() }, Set: func(on bool) { sess.SetPlan(on) }},
 		Mode: repl.ModeControl{
 			Auto: func() bool { return sess.Auto() },
 			Set:  func(auto bool) bool { return sess.SetAuto(auto) },

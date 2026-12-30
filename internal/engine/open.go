@@ -269,6 +269,13 @@ type Options struct {
 	// [ConsentAuto], which would run shell unasked; see [Open].
 	ReadOnly bool
 
+	// PlanMode starts the session in plan mode (ADR-0034 amendment 1, KOP-258): the
+	// gate refuses file writes, shell and MCP calls, in every consent mode and
+	// without asking anyone, and the model can read, search, ask and keep a todo
+	// list. Unlike ReadOnly it is allowed with ConsentAuto and Switchable, because
+	// shell is refused too. It ends only when the person calls [Session.SetPlan].
+	PlanMode bool
+
 	// ProtectedPaths names paths inside the root the session may not change
 	// (ADR-0037): the gate refuses write_file, edit_file, edit_file_fuzzy and
 	// delete_file under them in every consent mode, and the shell policies
@@ -568,6 +575,9 @@ type Session struct {
 	// mode is the consent switch of a [Options.Switchable] session, else nil.
 	mode *permission.Switch
 
+	// gate is the session's consent gate, kept for [Session.SetPlan].
+	gate *permission.Gate
+
 	id  string
 	dir string
 }
@@ -583,6 +593,13 @@ func (s *Session) SetAuto(on bool) bool {
 	s.mode.SetAuto(on)
 	return true
 }
+
+// SetPlan turns plan mode on or off from the next tool call on. Ending it is the
+// person's act: nothing the model says reaches this.
+func (s *Session) SetPlan(on bool) { s.gate.SetPlan(on) }
+
+// Plan reports whether plan mode is on.
+func (s *Session) Plan() bool { return s.gate.Plan() }
 
 // Auto reports whether the session is answering consent itself.
 func (s *Session) Auto() bool { return s.mode != nil && s.mode.Auto() }
@@ -943,6 +960,8 @@ func openSession(ctx context.Context, opts Options, fork *ForkSource) (*Session,
 		return fail(fmt.Errorf("engine: building the consent gate: %w", err))
 	}
 	gate.SetReadOnly(opts.ReadOnly)
+	gate.SetPlan(opts.PlanMode)
+	s.gate = gate
 	if len(opts.ProtectedPaths) > 0 {
 		resolved, perr := gate.SetProtected(opts.ProtectedPaths)
 		if perr != nil {

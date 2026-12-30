@@ -1421,3 +1421,27 @@ func TestServeAskModeIsValidated(t *testing.T) {
 		})
 	}
 }
+
+// TestServePlanModeRefusesAFileWriteEvenUnderAuto (KOP-258): unlike read_only,
+// plan_mode is allowed with auto, because shell is refused too.
+func TestServePlanModeRefusesAFileWriteEvenUnderAuto(t *testing.T) {
+	t.Setenv(engine.APIKeyEnv, "kopicode-test-credential")
+	srv := scriptedProvider(t,
+		sseToolCall("call-1", "write_file", `{"path":"new.txt","content":"hi"}`),
+		sseBody("done"),
+	)
+	h := startServe(t, engine.Options{ProviderBaseURL: srv.URL})
+	dir := t.TempDir()
+	h.send(map[string]any{"jsonrpc": "2.0", "id": 1, "method": methodSessionStart,
+		"params": map[string]any{
+			"session": "s1", "dir": dir, "prompt": "write a file",
+			"consent_mode": consentModeAuto, "plan_mode": true,
+		}})
+	if resp := h.awaitResponse(1); resp["error"] != nil {
+		t.Fatalf("session.start errored: %v", resp["error"])
+	}
+	if _, err := os.Stat(filepath.Join(dir, "new.txt")); err == nil {
+		t.Error("new.txt exists: a plan-mode session wrote a file")
+	}
+	h.close()
+}
