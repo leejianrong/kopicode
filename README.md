@@ -280,6 +280,12 @@ message and on the last user or assistant message, for a route that caches only 
 through OpenRouter. It is not on for any registered model: the pinned `qwen/qwen3-coder-next` route caches implicitly and ignores it,
 and no marker has been checked live on a route that needs one, so what it saves is unmeasured (KOP-252).
 
+`--turn-warning N` and `--reminder-every N` (both off by default; `turn_warning` and `reminder_every` in a declared harness config) add a short
+note to the last tool result of a turn, on the wire only: the journal keeps the result unmodified. The warning says how many turns are
+left for the prompt when N remain and again at one. The reminder repeats the task (clipped to 500 bytes) every N turns and once after a
+forced verification rejected the tree, and never on a turn that already carries a warning or a stall note ([ADR-0034](docs/adr/0034-reminders-todo-and-turn-warnings.md)).
+Nothing here has a measurement yet (KOP-261), so no setting is on for any registered model or by default.
+
 `--effort low|medium|high` (`effort = "high"` in a declared harness config) asks the provider for that reasoning effort, sent as
 `reasoning.effort` to OpenRouter and to the `codex` provider. It is unset by default, so the model uses its own, and a model that has no
 effort control may ignore it. A custom `--provider-url` is sent nothing and prints one note saying so. The OpenRouter field follows its

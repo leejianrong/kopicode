@@ -41,6 +41,7 @@ func (e *Engine) Run(ctx context.Context, prompt string) (Result, error) {
 	}
 
 	used := 0
+	e.notes = turnNoteState{prompt: prompt}
 
 	// The phase is per exchange: a REPL session that cancels turn 1, runs turn 2
 	// to completion and cancels turn 5 must not record turn 5 as interrupted
@@ -105,6 +106,7 @@ func (e *Engine) Run(ctx context.Context, prompt string) (Result, error) {
 		}
 
 		used++
+		e.notes.used = used
 		e.turn++
 		e.turnSeen.Store(int64(e.turn))
 		at = e.turn
@@ -541,6 +543,7 @@ func (e *Engine) verify(ctx context.Context, turn int) (Stop, error) {
 		// SessionEnded.Detail, and the output itself is already on the
 		// VerificationRun event above. One record, said once.
 		e.unverified = fmt.Sprintf("`%s` exited %d", strings.Join(res.Command, " "), res.ExitCode)
+		e.notes.remindNext = true
 		// The failure travels back as the next turn's observation. Every tool
 		// call is already answered at this point, so this lands as a user turn.
 		if err := e.observe(res.Output); err != nil {

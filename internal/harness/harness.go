@@ -269,6 +269,16 @@ type Config struct {
 	// hash only when set. A custom provider URL is sent nothing and the run says so.
 	Effort string
 
+	// TurnWarning is the turns-left count at which the model is told how many
+	// turns remain for the prompt, and again at one (ADR-0034, KOP-259). 0 is off,
+	// and in the hash only when set.
+	TurnWarning int
+
+	// ReminderEvery is how many turns apart a reminder of the task is appended
+	// to a tool result, and one follows a verification the tree failed (ADR-0034).
+	// 0 is off, and in the hash only when set.
+	ReminderEvery int
+
 	// EditAftercare makes the engine tell the model, on an applied edit's result,
 	// that the edit left a line that can never run (ADR-0040). False is off, and in
 	// the hash only when set. Detection and the journal field do not depend on it.
