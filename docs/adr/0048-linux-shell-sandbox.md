@@ -1,6 +1,6 @@
 # ADR-0048: An opt-in Linux sandbox for `run_shell`, built on bubblewrap
 
-*Proposed* 2026-12-25 (KOP-271). Reopens [ADR-0008](0008-shell-isolation-accepted-risk.md) on the ground ADR-0045 gives (the survey found Codex sandboxes shell by default, Claude Code offers one, opencode has none). Builds on [ADR-0017](0017-auto-consent-mode.md) and [ADR-0036](0036-minimal-hooks.md) decision 7 (subprocess rules). Consent is not changed by this ADR. Whether to accept is the owner's call.
+*Accepted* 2026-12-30 by the owner (proposed 2026-12-25, KOP-271), with the backend left open: see the probe under [Acceptance note](#acceptance-note). Reopens [ADR-0008](0008-shell-isolation-accepted-risk.md) on the ground ADR-0045 gives (the survey found Codex sandboxes shell by default, Claude Code offers one, opencode has none). Builds on [ADR-0017](0017-auto-consent-mode.md) and [ADR-0036](0036-minimal-hooks.md) decision 7 (subprocess rules). Consent is not changed by this ADR. Whether to accept is the owner's call.
 
 ## Context
 
@@ -46,3 +46,14 @@ No gain is claimed; this is a safety feature and is checked by tests, not by a b
 
 - KOP-272 builds the wrapper in `internal/tools` (the argv builder is one function, so what is consented to and what runs stay the same string, as `ShellArgv` already guarantees), KOP-273 the network switch, KOP-274 the read-only `.git`, KOP-275 the record and the wire field, KOP-276 the default question.
 - ADR-0008 gains a one-line pointer to this ADR; its trust model text is unchanged because the default is still `off`.
+
+## Acceptance note
+
+Accepted 2026-12-30. Decisions 3 to 8 (modes, fail closed, consent unchanged, the record, honest scope) hold for either backend. Decisions 1 and 2, bubblewrap first, are **not** settled: the owner asked for a Landlock probe before KOP-272 chooses.
+
+**Probe on the machine above (2026-12-30, kernel 7.0.0-44-generic):** `landlock` is in `/sys/kernel/security/lsm`, and `landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION)` returns ABI **8**, so filesystem rules and the TCP connect and bind rules (ABI 4 and later) are available without a user namespace. `bwrap` on the same machine still fails. So here Landlock works unprivileged and bubblewrap does not.
+
+What that changes and what it does not:
+- **KOP-272 starts with a spike on both backends** and picks the one that works unprivileged on a default install, recording what each could and could not do. Landlock is the likelier first backend on this evidence.
+- **Landlock cannot subtract from a granted tree**, so a read-only `.git` inside a writable root means granting write to each of the root's other children, not to the root. It restricts TCP only, not UDP or Unix sockets, so "network off" must be worded for what it covers. It needs a self re-exec helper that applies the rules before `exec`, because the Go runtime is multi-threaded.
+- **A one-machine probe is one data point.** It does not say what other kernels or distributions allow; the startup probe in decision 4 stays required for either backend.

@@ -1,6 +1,6 @@
 # ADR-0046: An MCP client: servers declared by the user, tools gated one call at a time
 
-*Proposed* 2026-12-25 (KOP-262). Builds on [ADR-0015](0015-mcp-server-front-end.md) (kopicode as an MCP *server*), [ADR-0016](0016-live-remote-consent-for-agent-orchestrated-sessions.md), [ADR-0017](0017-auto-consent-mode.md) and [ADR-0018](0018-tokenized-allowlist.md) (consent), [ADR-0024](0024-user-level-config.md) (what a repository may not declare) and [ADR-0036](0036-minimal-hooks.md) (the same shape of rule for a user-declared command). It adds a consent kind, which [ADR-0045](0045-competitive-with-the-reference-harnesses.md) decision 2 sends through an ADR. Whether to accept is the owner's call.
+*Accepted* 2026-12-30 by the owner (proposed 2026-12-25, KOP-262). The owner also ruled that KOP-263 adds no dependency: the stdio client is written in-tree, and a dependency is argued again at KOP-264 with a measured go.sum, binary-size and transitive-import diff. Builds on [ADR-0015](0015-mcp-server-front-end.md) (kopicode as an MCP *server*), [ADR-0016](0016-live-remote-consent-for-agent-orchestrated-sessions.md), [ADR-0017](0017-auto-consent-mode.md) and [ADR-0018](0018-tokenized-allowlist.md) (consent), [ADR-0024](0024-user-level-config.md) (what a repository may not declare) and [ADR-0036](0036-minimal-hooks.md) (the same shape of rule for a user-declared command). It adds a consent kind, which [ADR-0045](0045-competitive-with-the-reference-harnesses.md) decision 2 sends through an ADR. Whether to accept is the owner's call.
 
 ## Context
 
@@ -36,7 +36,7 @@ A consented call runs with whatever the server has: its own network, files and c
 - **A repository-level `.mcp.json`.** Convenient, and the supply-chain shape ADR-0024 refused.
 - **Trusting `readOnlyHint` to skip the prompt.** It is a claim by the thing being gated.
 - **Per-server allow-all grants.** One yes would cover tools the person never saw.
-- **The official Go SDK as a dependency.** Not ruled out, but ADR-0045 decision 4 says each dependency is argued in its story; a stdio client is small enough to write first.
+- **The official Go SDK as a dependency.** Not taken for stdio (owner, 2026-12-30). It is reconsidered at KOP-264, where HTTP and OAuth are what an SDK would save; the story brings a measured diff first.
 - **Exposing every server's tools without an allowlist option.** The tool-definition cost is the survey's warning, so the allowlist exists.
 
 ## Measurement

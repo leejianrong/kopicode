@@ -1,6 +1,6 @@
 # ADR-0044: Refuse an edit whose replacement already contains the lines after its region
 
-*Proposed* 2026-11-07, for the owner's decision. KOP-236. Nothing here is built. Builds on [ADR-0006](0006-hash-anchored-edits.md) ("edits fail closed"), on [ADR-0040](0040-edit-left-code-behind-note.md) (which noted this damage after the fact and was ignored in 3 of 3 cases) and on [ADR-0039](0039-leftover-name-note.md) for how an opt-in harness change is shaped. It changes when an edit is applied, so it is a decision.
+*Accepted* 2026-12-30 by the owner (proposed 2026-11-07). KOP-236. Nothing here is built. Builds on [ADR-0006](0006-hash-anchored-edits.md) ("edits fail closed"), on [ADR-0040](0040-edit-left-code-behind-note.md) (which noted this damage after the fact and was ignored in 3 of 3 cases) and on [ADR-0039](0039-leftover-name-note.md) for how an opt-in harness change is shaped. It changes when an edit is applied, so it is a decision.
 
 ## Context
 
