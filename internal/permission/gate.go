@@ -239,6 +239,26 @@ func (g *Gate) classify(a Action) (Request, bool, error) {
 			Action: a,
 		}, true, nil
 
+	case OperationMCP:
+		if a.MCPServer == "" || a.MCPTool == "" {
+			return Request{}, false, denied(ErrInvalidAction, "%s: an MCP call with no server or tool", a.Tool)
+		}
+		// A server's tool may write anywhere, so a read-only session and a session
+		// with protected paths cannot let one through (ADR-0046 decision 7).
+		if g.readOnly {
+			return Request{}, false, denied(ErrReadOnly, "%s: MCP tools are refused in a read-only session; they may write", a.Tool)
+		}
+		if len(g.protected) > 0 {
+			return Request{}, false, denied(ErrProtectedPath, "%s: MCP tools are refused while paths are protected; the gate cannot see what they write", a.Tool)
+		}
+		return Request{
+			ID:     a.ID,
+			Kind:   KindMCPTool,
+			Reason: "calls to an external MCP server's tools always require consent",
+			Detail: a.MCPServer + "." + a.MCPTool + " " + a.MCPArgs,
+			Action: a,
+		}, true, nil
+
 	case OperationUnspecified:
 		return Request{}, false, denied(ErrUnknownOperation, "%s: no operation set", a.Tool)
 

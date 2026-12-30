@@ -61,6 +61,15 @@ type Schema struct {
 	// show them. Order is the tool's choice, not sorted here: the tool knows
 	// which argument a reader looks for first.
 	Params []Param
+
+	// Opaque says the arguments are another program's, described by its own JSON
+	// Schema (an MCP server's tool, ADR-0046): the call is held only to being a JSON
+	// object, and Params is empty. The schema itself rides on the wire as
+	// [Schema.RawParameters].
+	Opaque bool
+	// RawParameters is the tool's input schema as its author wrote it, sent
+	// verbatim in the tool definition. Only meaningful with Opaque.
+	RawParameters json.RawMessage
 }
 
 // Param is one tool argument.

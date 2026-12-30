@@ -35,6 +35,10 @@ func validate(tools Tools, route Route, call ToolCall) *Error {
 	if err != nil {
 		return err
 	}
+	if schema.Opaque {
+		// ADR-0046: the arguments are the server's to judge; the call is an object.
+		return nil
+	}
 
 	if perr := checkRequired(route, schema, args); perr != nil {
 		return perr

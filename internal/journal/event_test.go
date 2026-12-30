@@ -63,6 +63,7 @@ func fixtures() map[journal.Type]journal.Payload {
 			ParentSession:  "20261009T101112Z-ab12cd34",
 			ProtectedPaths: []string{"tests", "docs/adr"},
 			Effort:         "high",
+			MCP:            []journal.MCPDecl{{Name: "tracker", Command: []string{"tracker-mcp", "--stdio"}, VarNames: []string{"TRACKER_URL"}, Tools: []string{"search"}}},
 			Hooks: &journal.HookConfig{
 				PreTool:  []string{"scripts/guard", "--strict"},
 				PostTool: []string{"gofmt", "-l", "."},
@@ -232,6 +233,15 @@ func fixtures() map[journal.Type]journal.Payload {
 			Detail:     "exited with status 2",
 			Stdout:     text("checked 1 command"),
 			Stderr:     text("migrations/ is read only"),
+		},
+		journal.TypeMcpServerStarted: journal.McpServerStarted{
+			Server:        "tracker",
+			Command:       []string{"tracker-mcp", "--stdio"},
+			ServerName:    "tracker-mcp",
+			ServerVersion: "1.2",
+			Protocol:      "2025-06-18",
+			Tools:         []journal.McpTool{{Name: "search", Description: "search issues", InputSchema: json.RawMessage(`{"type":"object"}`)}},
+			Dropped:       []string{"admin (not in the entry's tools list)"},
 		},
 		journal.TypeClaimUnbacked: journal.ClaimUnbacked{
 			Message: 41,

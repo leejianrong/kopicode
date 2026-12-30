@@ -93,6 +93,7 @@ func samplePayloads() []journal.Payload {
 			Point: "pre_tool", CallID: "t1c1", Tool: "run_shell", Command: []string{"guard"}, ExitCode: 2,
 			Outcome: "denied", Stdout: journal.InlineText("ok"), Stderr: journal.InlineText("read only"),
 		},
+		journal.McpServerStarted{Server: "tracker", Command: []string{"tracker-mcp"}, Tools: []journal.McpTool{{Name: "search", Description: "search issues"}}},
 		journal.LeftoverNoted{Names: []journal.LeftoverName{{Name: "fetch_user", Edits: 3, Locations: []string{"a.py:6"}}}},
 		journal.ClaimUnbacked{Message: 9, Files: []journal.ClaimedFile{{Path: "a.py", Span: "a.py - updated"}}},
 		journal.ClaimUnchecked{Message: 9, Reason: "a shell command may have written files", Files: []journal.ClaimedFile{{Path: "a.py", Span: "a.py - updated"}}},

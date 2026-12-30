@@ -119,6 +119,8 @@ func (c Config) hashWith(anchorVersion string) string {
 	if c.CacheControl {
 		p.bool("cache_control", true)
 	}
+	// Likewise for declared MCP servers (ADR-0046).
+	c.hashMCP(p)
 	// Likewise for the turn warning and the reminder (ADR-0034).
 	if c.TurnWarning != 0 {
 		p.num("turn_warning", c.TurnWarning)

@@ -48,3 +48,14 @@ No gain is claimed and none is likely to be measurable on the corpus, which need
 - KOP-263 builds it: a new `internal/mcpclient` package, the `mcp_tool` kind in `internal/permission`, the catalogue entries in `internal/engine`, the user-file loader in `internal/harness`, the new event in `internal/journal` and the README.
 - `cmd/kopicode/capabilities.go` is untouched: nothing is added to the `serve` wire (ADR-0045 decision 2a).
 - `serve` and `mcp` read no `mcp.json` (decision 8), so a `consent.request` never carries `mcp_tool` in this version and the `kind` enum in `docs/kopicode-serve-protocol.md` is unchanged. When a caller-supplied server list is decided, that ADR adds the kind to the enum and a feature name.
+
+## Implementation notes (KOP-263)
+
+Where the build differs from or settles something the text above leaves open:
+
+- **Only the REPL starts servers.** `run --print` reads no user config at all, so it never reads `mcp.json` either; the decision that it could is not yet true. `allow_mcp` (exact `[server, tool]` pairs, in the policy file and `AllowlistPolicy.WithMCP`) is built and tested but has nothing to gate until a front end other than the REPL starts servers.
+- **A session grant is exact**: it is keyed on server, tool and the arguments as compact JSON, so approving one call does not approve the same tool with other arguments.
+- **A server that cannot start fails the open**, naming the server and the tail of its stderr, rather than starting the session without it.
+- **The journal keeps whole descriptions as plain strings** in `McpServerStarted` (the spill walk does not reach a `Text` inside a slice); the request clips to 1 KiB. Declared `env` is journaled as `var_names`, names only.
+- **The stdio client speaks the 2025-06-18 revision** and accepts whatever revision the server answers with. Server-initiated requests get `ping` answered and everything else refused; `tools/list_changed` is counted and ignored.
+- **Not yet checked against a third-party server.** The tests use a fake one.

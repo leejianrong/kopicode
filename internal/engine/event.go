@@ -53,6 +53,9 @@ const (
 	EventHandoffWritten
 	// EventHookRan is one run of a user hook command (ADR-0036).
 	EventHookRan
+	// EventMcpServerStarted is one external MCP server the session started
+	// (ADR-0046).
+	EventMcpServerStarted
 	// EventLeftoverNoted is the note that a removed name is still in the tree
 	// (ADR-0039).
 	EventLeftoverNoted
@@ -111,6 +114,7 @@ var eventKindText = map[EventKind]string{
 	EventProjectInstructionsLoaded: "project_instructions_loaded",
 	EventHandoffWritten:            "handoff_written",
 	EventHookRan:                   "hook_ran",
+	EventMcpServerStarted:          "mcp_server_started",
 	EventLeftoverNoted:             "leftover_noted",
 	EventClaimUnbacked:             "claim_unbacked",
 	EventClaimUnchecked:            "claim_unchecked",
@@ -442,6 +446,19 @@ func eventOf(ev journal.Event) Event {
 		base.Path = p.Path
 		base.Reason = p.Goal
 		base.Text, base.Size = text(p.Document)
+
+	case journal.McpServerStarted:
+		// Tool is the server, Command its argv, Reason what it said it was, and
+		// Detail the tools it exposed.
+		base.Kind = EventMcpServerStarted
+		base.Tool = p.Server
+		base.Command = p.Command
+		base.Reason = strings.TrimSpace(p.ServerName + " " + p.ServerVersion)
+		names := make([]string, len(p.Tools))
+		for i, t := range p.Tools {
+			names[i] = t.Name
+		}
+		base.Detail = strings.Join(names, ", ")
 
 	case journal.HookRan:
 		// Mode is the hook point, Reason the outcome and Detail why a run did not

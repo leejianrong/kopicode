@@ -112,6 +112,10 @@ const (
 
 	// OperationShell runs a subprocess with model-authored argv.
 	OperationShell
+
+	// OperationMCP calls a tool on an external MCP server (ADR-0046). What it does
+	// cannot be known from here, so it is never read-only and never routine.
+	OperationMCP
 )
 
 // operationText is also the enumeration the internal classifier guard walks. An
@@ -121,6 +125,7 @@ var operationText = map[Operation]string{
 	OperationRead:        "read",
 	OperationWrite:       "write",
 	OperationShell:       "shell",
+	OperationMCP:         "mcp",
 }
 
 // String returns the operation's name, or a form naming the numeric value when
@@ -150,12 +155,18 @@ const (
 	// repo root. Inside the root, writes are the agent's job and asking about
 	// each one trains the user to approve without reading.
 	KindWriteOutsideRoot
+
+	// KindMCPTool is a call to a tool on an external MCP server (ADR-0046). It
+	// always requires consent: there is no tokenizer for what a server's tool does,
+	// and the server's own read-only hint is untrusted input.
+	KindMCPTool
 )
 
 var kindText = map[Kind]string{
 	KindUnspecified:      "unspecified",
 	KindRunShell:         "run_shell",
 	KindWriteOutsideRoot: "write_outside_root",
+	KindMCPTool:          "mcp_tool",
 }
 
 // String returns the journal wire value for the kind.
@@ -290,6 +301,14 @@ type Action struct {
 	// an empty Dir means the process's own working directory, which is
 	// global state and exactly the way a bench task escapes its worktree.
 	Dir string
+
+	// MCPServer and MCPTool name the server and the tool of an [OperationMCP]
+	// action, and MCPArgs are its arguments as the model sent them (canonical
+	// JSON). A policy matches on the first two; the third is shown and is part of
+	// what a session grant covers.
+	MCPServer string
+	MCPTool   string
+	MCPArgs   string
 }
 
 // Request is the consent request: what the gate decided must be asked, and why.

@@ -158,6 +158,10 @@ type SessionStarted struct {
 	// Effort is the reasoning effort the session asked for (KOP-255). Absent
 	// when none was, so a session that asks for none records what it always did.
 	Effort string `json:"effort,omitempty"`
+	// MCP are the external MCP servers the user declared for this session
+	// (ADR-0046), as declared. Absent when there were none, so a session with
+	// none records what it always did and is never pooled with one that had them.
+	MCP []MCPDecl `json:"mcp,omitempty"`
 	// ProtectedPaths are the paths the caller told this session not to change
 	// (ADR-0037), as declared. Absent when there were none, so a session that
 	// protects nothing records exactly what it did before, and a run with a
@@ -180,6 +184,44 @@ type HookConfig struct {
 	// engine's default.
 	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
 }
+
+// MCPDecl is one declared MCP server.
+type MCPDecl struct {
+	Name    string   `json:"name"`
+	Command []string `json:"command"`
+	// EnvNames are variable names only, never values.
+	VarNames []string `json:"var_names,omitempty"`
+	Tools    []string `json:"tools,omitempty"`
+}
+
+// McpServerStarted records one external MCP server a session started (ADR-0046
+// decision 9) and what it exposed. Tool descriptions are kept whole here even
+// though the request clips them. Replay and resume read it and never start a server.
+type McpServerStarted struct {
+	Server string `json:"server"`
+	// Command is argv as declared, never a shell string.
+	Command []string `json:"command"`
+	// ServerName, ServerVersion and Protocol are what the server reported in its
+	// handshake.
+	ServerName    string `json:"server_name,omitempty"`
+	ServerVersion string `json:"server_version,omitempty"`
+	Protocol      string `json:"protocol,omitempty"`
+	// Tools are the tools exposed, as the model sees them named mcp__<Server>__<Name>.
+	Tools []McpTool `json:"tools"`
+	// Dropped are tools the server offered that were not exposed, with why.
+	Dropped []string `json:"dropped,omitempty"`
+}
+
+// McpTool is one exposed tool.
+type McpTool struct {
+	Name string `json:"name"`
+	// Description is the server's whole text. The request clips it; the record
+	// does not (a Text would not be reached by the spill walk inside a slice).
+	Description string          `json:"description,omitempty"`
+	InputSchema json.RawMessage `json:"input_schema,omitempty"`
+}
+
+func (McpServerStarted) Type() Type { return TypeMcpServerStarted }
 
 // UserMessage is what the human asked for.
 type UserMessage struct {

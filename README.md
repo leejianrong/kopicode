@@ -182,6 +182,25 @@ Qwen documents an explicit `cache_control` marker, and kopicode does not send it
 (cached tokens 0, then 4,352, with and without it), though not reliably request to request (one miss in six),
 so watch the hit rate in `/context` rather than assuming it.
 
+## External tools over MCP
+
+The interactive REPL can use tools from MCP servers you run
+([ADR-0046](docs/adr/0046-mcp-client.md)). Declare them in `mcp.json` beside `config.toml`
+(`~/.config/kopicode/`, or `$KOPICODE_HOME`):
+
+```json
+{"servers": {"tracker": {"command": ["tracker-mcp", "--stdio"], "env": ["TRACKER_TOKEN"], "tools": ["search"]}}}
+```
+
+`command` is an argv array, never a shell string. `env` names the variables, beyond a short built-in
+list, the server may see (the provider key and `GIT_*` are never passed). `tools` narrows what is
+offered. A repository can never declare a server: only your own file is read. Each tool reaches the
+model as `mcp__<server>__<tool>`, the list is fixed at session start, and the whole description is
+journaled (the request clips it to 1 KiB). **Every call asks**, showing the server, tool and arguments;
+`auto` mode and read-only sessions refuse them, and the model's claim that a tool is read-only changes
+nothing. Only stdio servers are supported, and `serve`, `mcp`, `run --print` and `kopibench` do not
+start any. Not verified against a third-party server yet: the tests use a fake one.
+
 ## Reference
 
 **Your own defaults** live in `~/.config/kopicode/config.toml` (`$XDG_CONFIG_HOME/kopicode` or

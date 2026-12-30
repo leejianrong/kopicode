@@ -167,6 +167,9 @@ func (l *Loop) Render(e engine.Event) {
 		}
 		l.tag("handoff", fmt.Sprintf("written, %s (%s)", label, humanBytes(e.Size)))
 
+	case engine.EventMcpServerStarted:
+		l.tag("mcp", fmt.Sprintf("%s started (%s): %s", e.Tool, e.Reason, e.Detail))
+
 	case engine.EventHookRan:
 		// A user hook ran (ADR-0036). One line: which hook, for which tool, how it
 		// ended, and the reason it gave when it said no. The full output is in the

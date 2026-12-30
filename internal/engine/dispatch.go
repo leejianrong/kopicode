@@ -370,6 +370,9 @@ func (e *Engine) dispatch(ctx context.Context, turn int, ext parse.Extraction) (
 // not an exception.
 func (e *Engine) runTool(ctx context.Context, turn int, callID string, call parse.ToolCall) (string, string, bool, bool, bool, error) {
 	entry, ok := toolByName[call.Name]
+	if !ok && e.mcp != nil {
+		entry, ok = e.mcp.entries[call.Name]
+	}
 	if !ok || !e.offered[call.Name] {
 		// Two ways in, and both are refusals rather than surprises. The name
 		// may be one no tool answers — unreachable with a catalogue matching

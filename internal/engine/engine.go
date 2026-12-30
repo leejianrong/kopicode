@@ -9,6 +9,7 @@ import (
 
 	"github.com/leejianrong/kopicode/internal/harness"
 	"github.com/leejianrong/kopicode/internal/journal"
+	"github.com/leejianrong/kopicode/internal/mcpclient"
 	"github.com/leejianrong/kopicode/internal/parse"
 	"github.com/leejianrong/kopicode/internal/permission"
 	"github.com/leejianrong/kopicode/internal/provider"
@@ -166,6 +167,11 @@ type Config struct {
 	// field — overriding Catalogue changes what a repair message says, never
 	// whether the wire carries a `tools` array.
 	Catalogue parse.Tools
+
+	// MCP are the external MCP servers started for this session (ADR-0046), in
+	// declaration order. Their tools are added to the catalogue and the dispatch
+	// table. The engine does not close them; whoever started them does.
+	MCP []*mcpclient.Client
 
 	// Stream, when non-nil, is called once per delta as the reply arrives, on
 	// the goroutine pulling the stream, with the turn the reply belongs to. It
@@ -359,6 +365,10 @@ type Engine struct {
 	// notes is the turn warning and reminder state for the current prompt
 	// (ADR-0034, KOP-259): in memory, reset by every Run.
 	notes turnNoteState
+
+	// mcp is the dispatch table and wire schemas of the started MCP servers' tools
+	// (ADR-0046), nil when there are none.
+	mcp *mcpSet
 }
 
 // dispatchOutcome is one dispatched call's identity, for the repeat-denial
@@ -425,6 +435,19 @@ func New(cfg Config) (*Engine, error) {
 	if cfg.Catalogue == nil {
 		cfg.Catalogue = cat
 	}
+	var mcp *mcpSet
+	if len(cfg.MCP) > 0 {
+		var merr error
+		if mcp, merr = newMCPSet(cfg.MCP); merr != nil {
+			return nil, fmt.Errorf("%w: %w", ErrConfig, merr)
+		}
+		extra := make(map[string]parse.Schema, len(mcp.schemas))
+		for _, s := range mcp.schemas {
+			extra[s.Name] = s
+			offered[s.Name] = true
+		}
+		cfg.Catalogue = withExtra{base: cfg.Catalogue, extra: extra}
+	}
 
 	// Decoded once here rather than once per turn — see decodeParseRoutes and
 	// the parseOrder field's own comment. An arm naming a route that does not
@@ -490,6 +513,7 @@ func New(cfg Config) (*Engine, error) {
 		cfg:        cfg,
 		asm:        asm,
 		offered:    offered,
+		mcp:        mcp,
 		parseOrder: parseOrder,
 		turn:       startTurn,
 	}
@@ -578,9 +602,13 @@ func (e *Engine) Start(ctx context.Context) error {
 		ParentSession:     e.cfg.ParentSession,
 		Hooks:             journalHooks(e.cfg.Selection.Config.Hooks),
 		Effort:            e.cfg.Selection.Config.Effort,
+		MCP:               journalMCPDecls(e.cfg.Selection.Config.MCP),
 		ProtectedPaths:    e.cfg.ProtectedPaths,
 	})
 	if err != nil {
+		return err
+	}
+	if err := e.recordMCP(ctx); err != nil {
 		return err
 	}
 	e.started = true
