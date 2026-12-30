@@ -80,6 +80,10 @@ type ToolParameters struct {
 	// Required is the subset of Properties' names the tool cannot run
 	// without, in the same order [parse.Schema.Params] declared them.
 	Required []string
+	// Raw, when set, is the tool's whole input schema as its author wrote it
+	// (an MCP tool, ADR-0046), rendered verbatim in place of Properties and
+	// Required.
+	Raw json.RawMessage
 }
 
 // ToolProperty is one argument's JSON Schema entry: its name (the object key
@@ -98,6 +102,9 @@ type ToolProperty struct {
 // [...]}` with `properties` a genuine JSON object, built by hand from the
 // ordered slice rather than from a Go map — see the file doc comment.
 func (p ToolParameters) MarshalJSON() ([]byte, error) {
+	if len(p.Raw) > 0 {
+		return p.Raw, nil
+	}
 	var buf bytes.Buffer
 	buf.WriteString(`{"type":"object","properties":{`)
 	for i, prop := range p.Properties {
@@ -183,6 +190,9 @@ func RenderTools(schemas []parse.Schema) []ToolDefinition {
 			if p.Required {
 				fn.Parameters.Required = append(fn.Parameters.Required, p.Name)
 			}
+		}
+		if s.Opaque && len(s.RawParameters) > 0 {
+			fn.Parameters.Raw = s.RawParameters
 		}
 		out[i] = ToolDefinition{Type: "function", Function: fn}
 	}

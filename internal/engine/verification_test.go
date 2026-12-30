@@ -35,6 +35,10 @@ const (
 )
 
 func TestMain(m *testing.M) {
+	if os.Getenv(mcpHelperEnv) != "" {
+		mcpHelperMain()
+		return
+	}
 	// Both conditions, so neither an inherited environment variable nor a stray
 	// argument can put an ordinary test run into helper mode.
 	if os.Getenv(verifyHelperEnv) != "" && len(os.Args) > 2 && os.Args[1] == verifyHelperFlag {

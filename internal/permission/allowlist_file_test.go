@@ -223,3 +223,14 @@ func TestAllowlistFileAllowCommands(t *testing.T) {
 		}
 	}
 }
+
+func TestAllowMCPIsReadAsServerToolPairs(t *testing.T) {
+	dir := t.TempDir()
+	cfg, err := permission.LoadAllowlistFile(writeAllowlistFile(t, dir, "root = \"/repo\"\nallow = []\nallow_mcp = [[\"tracker\", \"search\"]]\n"))
+	if err != nil || len(cfg.AllowMCP) != 1 || cfg.AllowMCP[0][1] != "search" {
+		t.Fatalf("cfg = %+v, err = %v", cfg, err)
+	}
+	if _, err := permission.LoadAllowlistFile(writeAllowlistFile(t, dir, "root = \"/repo\"\nallow = []\nallow_mcp = [[\"tracker\"]]\n")); err == nil {
+		t.Error("a one-name allow_mcp entry was accepted")
+	}
+}

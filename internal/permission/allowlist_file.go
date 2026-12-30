@@ -141,6 +141,9 @@ type AllowlistFile struct {
 	// prefixes, each a command name and its leading arguments, matched against
 	// every command in a `run_shell` line. Nil when the key is absent.
 	AllowCommands [][]string
+	// AllowMCP is the `allow_mcp` key (ADR-0046): exact [server, tool] pairs an
+	// unattended run may call. Nil when the key is absent.
+	AllowMCP [][]string
 }
 
 // LoadAllowlistFile reads and parses the declared-allowlist file at path.
@@ -233,9 +236,21 @@ func parseAllowlistFile(path, content string) (AllowlistFile, error) {
 			cfg.AllowCommands = cmds
 			haveCommands = true
 
+		case "allow_mcp":
+			pairs, err := allowlistParseArgvArray(strings.TrimSpace(rest))
+			if err != nil {
+				return AllowlistFile{}, fmt.Errorf("%s:%d: allow_mcp = %s: %w", path, lineNo, rest, err)
+			}
+			for _, pair := range pairs {
+				if len(pair) != 2 {
+					return AllowlistFile{}, fmt.Errorf("%s:%d: allow_mcp entries are [server, tool] pairs, got %v", path, lineNo, pair)
+				}
+			}
+			cfg.AllowMCP = pairs
+
 		default:
 			return AllowlistFile{}, fmt.Errorf("%s:%d: %q is not a key this file recognizes; only root, "+
-				"allow and allow_commands are — a key belonging to a different concern (.kopicode/config.toml's model/harness/"+
+				"allow, allow_commands and allow_mcp are — a key belonging to a different concern (.kopicode/config.toml's model/harness/"+
 				"verify, say) does not belong in a declared-allowlist file", path, lineNo, key)
 		}
 	}

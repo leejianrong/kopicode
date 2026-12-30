@@ -279,6 +279,10 @@ type Config struct {
 	// 0 is off, and in the hash only when set.
 	ReminderEvery int
 
+	// MCP are the external MCP servers the user declared in mcp.json (ADR-0046),
+	// read by the REPL only. Empty is none, and in the hash only when set.
+	MCP []MCPServer
+
 	// EditAftercare makes the engine tell the model, on an applied edit's result,
 	// that the edit left a line that can never run (ADR-0040). False is off, and in
 	// the hash only when set. Detection and the journal field do not depend on it.

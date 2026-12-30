@@ -23,6 +23,9 @@ const ConfigFileName = "config.toml"
 // rather than refusing them — a config file is shared, and a reader that
 // rejected a neighbour's key would make adding one a breaking change.
 type FileConfig struct {
+	// MCP are the user's declared MCP servers (ADR-0046), read from mcp.json by
+	// Resolve when the user config is read. Never set from a repository.
+	MCP []MCPServer
 	// Path is the file the values came from, or "" when no file was found.
 	// Nothing else distinguishes "absent" from "present and empty", and the
 	// two want different words in a diagnostic.

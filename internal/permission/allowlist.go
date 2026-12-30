@@ -45,6 +45,22 @@ type AllowlistPolicy struct {
 	// policy with only exact-match entries, which behaves exactly as before.
 	commands []allowEntry
 	scan     *AutoPolicy
+
+	// mcp are the allow_mcp pairs (ADR-0046): exact [server, tool] matches, never
+	// patterns or prefixes. With none, every MCP call is denied.
+	mcp [][2]string
+}
+
+// WithMCP returns p allowing exactly the given [server, tool] pairs to be called
+// without a human. A pair with other than two non-empty names is refused.
+func (p *AllowlistPolicy) WithMCP(pairs [][]string) (*AllowlistPolicy, error) {
+	for i, pair := range pairs {
+		if len(pair) != 2 || pair[0] == "" || pair[1] == "" {
+			return nil, fmt.Errorf("permission: allow_mcp[%d] must be [server, tool], two names", i)
+		}
+		p.mcp = append(p.mcp, [2]string{pair[0], pair[1]})
+	}
+	return p, nil
 }
 
 // NewAllowlist builds the policy: root is the declared write-confinement
@@ -153,6 +169,14 @@ func (p *AllowlistPolicy) Decide(_ context.Context, req Request) (Decision, erro
 			Source:  SourcePolicy,
 			Reason:  "request carries no kind",
 		}, nil
+
+	case KindMCPTool:
+		for _, pair := range p.mcp {
+			if pair[0] == req.Action.MCPServer && pair[1] == req.Action.MCPTool {
+				return Decision{Verdict: VerdictAllow, Source: SourcePolicy, Reason: "MCP tool matches an allow_mcp entry exactly"}, nil
+			}
+		}
+		return Decision{Verdict: VerdictDeny, Source: SourcePolicy, Reason: "MCP tool " + req.Action.MCPServer + "." + req.Action.MCPTool + " is not in allow_mcp"}, nil
 
 	default:
 		// A kind added later and not considered here is refused, not waved

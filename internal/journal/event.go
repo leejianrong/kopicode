@@ -87,6 +87,10 @@ const (
 	// TypeHookRan is ADR-0036's addition: one run of a user hook command.
 	TypeHookRan Type = "HookRan"
 
+	// TypeMcpServerStarted is ADR-0046's addition: one external MCP server a
+	// session started, and the tools it exposed.
+	TypeMcpServerStarted Type = "McpServerStarted"
+
 	// TypeLeftoverNoted is ADR-0039's addition: the note that a name the model's
 	// own edits removed is still in the tree.
 	TypeLeftoverNoted Type = "LeftoverNoted"
@@ -276,6 +280,8 @@ var registry = map[Type]func([]byte) (Payload, error){
 	TypeHandoffWritten: decodeInto[HandoffWritten],
 
 	TypeHookRan: decodeInto[HookRan],
+
+	TypeMcpServerStarted: decodeInto[McpServerStarted],
 
 	TypeLeftoverNoted: decodeInto[LeftoverNoted],
 

@@ -1022,7 +1022,19 @@ func openSession(ctx context.Context, opts Options, fork *ForkSource) (*Session,
 
 	askFn, askSource := mustAnswerer(opts.Ask, opts.AskMode, opts.AskPolicy)
 
+	// ADR-0046: the user's declared MCP servers, started here and closed with the
+	// session. They are named in the harness config (REPL only), so a session
+	// without any never reaches this.
+	mcpClients, merr := startMCP(ctx, abs, opts.Selection.Config.MCP)
+	for _, c := range mcpClients {
+		s.closers = append(s.closers, func() error { c.Close(); return nil })
+	}
+	if merr != nil {
+		return fail(merr)
+	}
+
 	eng, err := New(Config{
+		MCP:       mcpClients,
 		SessionID: id,
 		Selection: opts.Selection,
 		// One binary, one identity, one call. The surface prints this for
@@ -1116,7 +1128,11 @@ func gatePolicy(opts Options, root string, resolver permission.Resolver) (permis
 	if opts.Policy == nil {
 		return mustAskPolicy(opts.Consent, opts.ConsentMode), nil
 	}
-	return permission.NewAllowlistCommands(opts.Policy.Root, resolver, opts.Policy.Allow, opts.Policy.AllowCommands)
+	pol, err := permission.NewAllowlistCommands(opts.Policy.Root, resolver, opts.Policy.Allow, opts.Policy.AllowCommands)
+	if err != nil {
+		return nil, err
+	}
+	return pol.WithMCP(opts.Policy.AllowMCP)
 }
 
 // mustAskPolicy builds the policy that forwards to Consent, attributing every

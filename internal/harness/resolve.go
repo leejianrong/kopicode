@@ -391,6 +391,9 @@ func Resolve(dir string, o Overrides) (Selection, error) {
 		if user, err = LoadUserConfig(); err != nil {
 			return Selection{}, err
 		}
+		if user.MCP, err = LoadUserMCP(); err != nil {
+			return Selection{}, err
+		}
 	}
 
 	modelID, modelSource := pick(o.Model, file.Model, DefaultModelID, SourceDefault)
@@ -513,6 +516,7 @@ func Resolve(dir string, o Overrides) (Selection, error) {
 	}
 
 	cfg.Hooks = user.hooks()
+	cfg.MCP = user.MCP
 
 	return Selection{
 		ModelID:           entry.ModelID,
@@ -602,6 +606,7 @@ func resolveUnpinned(dir string, o Overrides, file, user FileConfig, namePrefix,
 		cfg.VerifyChangedOnly = true
 	}
 	cfg.Hooks = user.hooks()
+	cfg.MCP = user.MCP
 	return Selection{
 		ModelID:           modelID,
 		Config:            cfg,

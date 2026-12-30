@@ -303,6 +303,9 @@ func (e *Engine) wireTools() []parse.Schema {
 			out = append(out, schema)
 		}
 	}
+	if e.mcp != nil {
+		out = append(out, e.mcp.schemas...)
+	}
 	return out
 }
 
