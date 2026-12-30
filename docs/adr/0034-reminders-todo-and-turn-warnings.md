@@ -1,6 +1,6 @@
 # ADR-0034: Mid-conversation reminders, a flat todo list and turn-budget warnings
 
-*Proposed.* Builds on [ADR-0028](0028-stall-detector.md) and [ADR-0033](0033-tool-output-cap.md), which also change only the wire, and on [ADR-0022](0022-turn-and-budget-limits.md) (the turn cap and token budget this reads). Amends [ADR-0007](0007-model-selection-and-harness-config-shape.md) decision 6 the same way they did: new values enter the hash only when set. Whether to accept, and in what order to build, is the owner's call.
+*Accepted* 2026-12-30 by the owner, with Amendment 1 below. Builds on [ADR-0028](0028-stall-detector.md) and [ADR-0033](0033-tool-output-cap.md), which also change only the wire, and on [ADR-0022](0022-turn-and-budget-limits.md) (the turn cap and token budget this reads). Amends [ADR-0007](0007-model-selection-and-harness-config-shape.md) decision 6 the same way they did: new values enter the hash only when set. Whether to accept, and in what order to build, is the owner's call.
 
 ## Context
 
@@ -49,7 +49,7 @@ So the evidence for these mechanisms is weak, and none of it is on kopicode's co
 
 ## Amendment 1 (2026-12-25, KOP-256)
 
-*Proposed with the ADR; the owner has not yet accepted either.* Reviewed against `docs/research/2026-10-harness-survey.md` and [ADR-0045](0045-competitive-with-the-reference-harnesses.md). Decisions 1 to 7 stand. What changes:
+*Accepted with the ADR on 2026-12-30.* Reviewed against `docs/research/2026-10-harness-survey.md` and [ADR-0045](0045-competitive-with-the-reference-harnesses.md). Decisions 1 to 7 stand. What changes:
 
 1. **Decision 8 is narrowed, not reversed.** What is rejected is a plan the *model proposes and a person approves before the loop continues*: it makes the loop wait on a person, which `serve` cannot do for cuttlefish, and the survey lists it as a trap for weak models. What ADR-0045 admits as "plan mode" is a different thing and is allowed: a **read-only mode** that a person or a caller switches on and off, built on the read-only gate of [ADR-0019](0019-read-only-sessions.md) (reads and search, no writes, no shell, since shell cannot be made read-only) plus the todo list of decision 4. Nothing in the loop waits for an approval; leaving the mode is the person's or the caller's act. A new `serve` method or `session.start` field for it needs its own feature name and wire row (AGENTS.md), which KOP-258 carries.
 2. **Order is unchanged and the todo list is still last.** ADR-0045 decision 5 puts subagents after plan mode and todo; this ADR's order (turn warning, reminder, todo) stands inside that.

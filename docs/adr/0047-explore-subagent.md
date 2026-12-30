@@ -1,6 +1,6 @@
 # ADR-0047: A read-only explore subagent, and not general delegation
 
-*Proposed* 2026-12-25 (KOP-267). Builds on [ADR-0019](0019-read-only-sessions.md) (read-only gate), [ADR-0033](0033-tool-output-cap.md) (what the model sees of a result), [ADR-0021](0021-usage-reporting.md) (usage) and the fork and handoff code that already gives a session a parent. Follows [ADR-0045](0045-competitive-with-the-reference-harnesses.md) decision 5: this is built only after plan mode and the todo list (ADR-0034) have a measurement. Whether to accept is the owner's call.
+*Accepted* 2026-12-30 by the owner as a design of record (proposed 2026-12-25, KOP-267). Nothing is scheduled: KOP-268 stays blocked on the KOP-261 measurement. Builds on [ADR-0019](0019-read-only-sessions.md) (read-only gate), [ADR-0033](0033-tool-output-cap.md) (what the model sees of a result), [ADR-0021](0021-usage-reporting.md) (usage) and the fork and handoff code that already gives a session a parent. Follows [ADR-0045](0045-competitive-with-the-reference-harnesses.md) decision 5: this is built only after plan mode and the todo list (ADR-0034) have a measurement. Whether to accept is the owner's call.
 
 ## Context
 

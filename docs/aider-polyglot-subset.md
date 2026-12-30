@@ -47,3 +47,7 @@ subtests passed, so each task fails before and passes after:
 The same test runs in CI under `make test-all`, so this is re-checked on every change,
 not recorded once. Per-task detail is the subtest list above, named
 `aider-{go,python}-<slug>`.
+
+## Decision (2026-12-30, KOP-241)
+
+The owner chose to **keep the alphabetical subset and label it**. The first published result (KOP-139) says "18 Go and 18 Python exercises, the alphabetically first admitted per language", is described as an external anchor and not a sample of the upstream set, and records the corpus digest. No re-stratification, so the digest does not change. If a result is later quoted as a headline, the follow-up is to run every admitted Go and Python exercise, which needs a generator change (a limit of none) and a fresh spend approval; its result would sit beside this one, not replace it.

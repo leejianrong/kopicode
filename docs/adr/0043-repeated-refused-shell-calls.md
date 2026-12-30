@@ -1,6 +1,6 @@
 # ADR-0043: Tell the model how many shell calls were refused, once there are three
 
-*Proposed* 2026-11-07, for the owner's decision. KOP-237. Nothing here is built. Builds on the unattended-mode refusal in `internal/permission/policy.go` ([ADR-0011](0011-unattended-invocation-policy-gate.md), [ADR-0016](0016-live-remote-consent-for-agent-orchestrated-sessions.md)) and on [ADR-0039](0039-leftover-name-note.md) for how an opt-in harness change is shaped. It changes what the model is told, so it is a decision. It does not touch consent: nothing is approved that was refused, and the never-allow list is not read or changed.
+*Accepted* 2026-12-30 by the owner (proposed 2026-11-07). KOP-237. Nothing here is built. Builds on the unattended-mode refusal in `internal/permission/policy.go` ([ADR-0011](0011-unattended-invocation-policy-gate.md), [ADR-0016](0016-live-remote-consent-for-agent-orchestrated-sessions.md)) and on [ADR-0039](0039-leftover-name-note.md) for how an opt-in harness change is shaped. It changes what the model is told, so it is a decision. It does not touch consent: nothing is approved that was refused, and the never-allow list is not read or changed.
 
 ## Context
 

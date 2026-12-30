@@ -1,6 +1,6 @@
 # ADR-0045: Be competitive with the reference harnesses, without giving up the fleet
 
-*Proposed* 2026-12-23. The direction was set by the owner in conversation ("as competitive as possible, and keep cuttlefish-crew's reliability"); the specifics below, the tiebreak and the dependency stance, are for the owner to ratify. Amends [ADR-0029](0029-positioning-capable-harness.md) decisions 2 and 3. It does not touch any rule in AGENTS.md's boundaries section, and it leaves the consent ADRs (0008, 0011, 0016, 0017, 0018) as they are.
+*Accepted* 2026-12-30 by the owner (proposed 2026-12-23). The direction was set by the owner in conversation ("as competitive as possible, and keep cuttlefish-crew's reliability"); the specifics below, the tiebreak and the dependency stance, are for the owner to ratify. Amends [ADR-0029](0029-positioning-capable-harness.md) decisions 2 and 3. It does not touch any rule in AGENTS.md's boundaries section, and it leaves the consent ADRs (0008, 0011, 0016, 0017, 0018) as they are.
 
 ## Context
 
