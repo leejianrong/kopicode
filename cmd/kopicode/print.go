@@ -331,6 +331,11 @@ func headless(ctx context.Context, prompt string, stdout, stderr io.Writer, opts
 				"and %s is never sent to another host\n", engine.CustomAPIKeyEnv, engine.APIKeyEnv)
 			return exitHarness
 		}
+		if errors.Is(err, engine.ErrNoAnthropicKey) {
+			say(stderr, "kopicode: %s is not set, so there is no Anthropic provider to talk to; "+
+				"%s is never sent to it\n", engine.AnthropicAPIKeyEnv, engine.APIKeyEnv)
+			return exitHarness
+		}
 		if errors.Is(err, engine.ErrNoCodexLogin) {
 			say(stderr, "kopicode: %v\n", err)
 			return exitHarness

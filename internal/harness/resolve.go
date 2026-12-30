@@ -201,7 +201,8 @@ func BindProviderURL(fs *flag.FlagSet, o *Overrides) {
 func BindProvider(fs *flag.FlagSet, o *Overrides) {
 	fs.StringVar(&o.Provider, FlagProvider, "",
 		"use a provider family other than OpenRouter: codex is a ChatGPT/Codex subscription, read from Codex CLI's "+
-			"login (unpinned, never a benchmark arm; needs --model; for your own development use)")
+			"login; anthropic is a direct Anthropic API key from ANTHROPIC_API_KEY (both unpinned, never a benchmark arm; "+
+			"need --model; for your own development use)")
 }
 
 // Bind registers --model, --harness and --harness-config on fs and returns
@@ -414,10 +415,14 @@ func Resolve(dir string, o Overrides) (Selection, error) {
 				"routes, name one", providerName)
 		}
 		if modelSource == SourceDefault {
-			return Selection{}, usagef("the Codex provider needs a model: the id %q is OpenRouter's, "+
-				"pass --model with a model the Codex backend serves", DefaultModelID)
+			return Selection{}, usagef("the %s provider needs a model: the id %q is OpenRouter's, "+
+				"pass --model with a model that provider serves", providerName, DefaultModelID)
 		}
-		return resolveUnpinned(dir, o, file, user, CodexConfigNamePrefix, ProviderCodex, "", modelID, modelSource)
+		prefix := CodexConfigNamePrefix
+		if providerName == ProviderAnthropic {
+			prefix = AnthropicConfigNamePrefix
+		}
+		return resolveUnpinned(dir, o, file, user, prefix, providerName, "", modelID, modelSource)
 	}
 	if providerURL != "" {
 		if modelSource == SourceDefault {
@@ -612,7 +617,7 @@ func resolveUnpinned(dir string, o Overrides, file, user FileConfig, namePrefix,
 		},
 		ProviderURL:   providerURL,
 		Provider:      providerName,
-		Notes:         effortNotes(cfg.Effort, providerURL),
+		Notes:         effortNotes(cfg.Effort, providerURL, providerName),
 		ModelSource:   modelSource,
 		HarnessSource: harnessSource,
 	}, nil

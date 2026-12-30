@@ -260,6 +260,14 @@ process never spends one person's subscription on other people's sessions. These
 named `codex:` in the harness hash, report no cost (a subscription has no per-token price) and cannot anchor a
 benchmark number. The login's token is sent only to the Codex backend and is never written to the journal.
 
+**On a direct Anthropic API key** (ADR-0049): `--provider anthropic --model <id>` with `ANTHROPIC_API_KEY` in the environment
+speaks Anthropic's Messages API directly, with no OpenRouter in between. The key is sent only to `api.anthropic.com` and never written
+to the journal, a blob or a log; `OPENROUTER_API_KEY` is never sent there. The run is unpinned, named `anthropic:` in the harness hash,
+reports no cost and cannot anchor a benchmark number, and `--effort` is not sent to it. `--cache-control` uses Anthropic's own
+marker here. `serve` and `mcp` refuse `--provider`. **Not yet checked against the live service**: the request and stream shapes come
+from Anthropic's documentation and the test fixtures are hand-authored from it, so treat it as development use until one real call
+has been made with a key.
+
 ### Harness switches
 
 If the model goes in circles (the same call with the same result three times, or three failed edits to one

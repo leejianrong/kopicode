@@ -785,9 +785,14 @@ func ValidateEffort(v string) error {
 
 // effortNotes is the startup note for a reasoning effort the chosen route will
 // not receive. A custom endpoint is sent nothing because its server is unknown.
-func effortNotes(effort, providerURL string) []string {
-	if effort == "" || providerURL == "" {
+func effortNotes(effort, providerURL, providerName string) []string {
+	switch {
+	case effort == "":
 		return nil
+	case providerURL != "":
+		return []string{"kopicode: --effort " + effort + " is not sent to a custom provider URL; the endpoint's own default applies"}
+	case providerName == ProviderAnthropic:
+		return []string{"kopicode: --effort " + effort + " is not sent to the anthropic provider; the model's own default applies"}
 	}
-	return []string{"kopicode: --effort " + effort + " is not sent to a custom provider URL; the endpoint's own default applies"}
+	return nil
 }

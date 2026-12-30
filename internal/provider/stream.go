@@ -125,7 +125,9 @@ type Stream struct {
 	acc    accumulator
 	// rsp is set instead of acc for a Responses-API stream
 	// ([NewResponsesStream]); every other field is shared.
-	rsp     *responsesDecoder
+	rsp *responsesDecoder
+	// anth is set instead of acc for a Messages-API stream ([NewAnthropicStream]).
+	anth    *anthropicDecoder
 	pending []Delta
 	current Delta
 	sawDone bool
@@ -308,6 +310,11 @@ func (s *Stream) frame(line string) ([]Delta, error) {
 		s.sawData = s.sawData || sawData
 		return deltas, err
 	}
+	if s.anth != nil {
+		deltas, sawData, err := s.anth.line(line)
+		s.sawData = s.sawData || sawData
+		return deltas, err
+	}
 	switch {
 	case line == "":
 		// The blank separator between events.
@@ -347,6 +354,15 @@ func (s *Stream) frame(line string) ([]Delta, error) {
 // cut off.
 func (s *Stream) finish() {
 	s.done = true
+	if s.anth != nil {
+		switch {
+		case !s.sawData:
+			s.err = fmt.Errorf("%w: it carried no events at all", ErrStreamIncomplete)
+		case !s.anth.stopped:
+			s.err = fmt.Errorf("%w: no message_stop event arrived", ErrStreamIncomplete)
+		}
+		return
+	}
 	if s.rsp != nil {
 		switch {
 		case !s.sawData:
@@ -416,6 +432,9 @@ func (s *Stream) Reply() (Reply, error) {
 	}
 	if s.rsp != nil {
 		return s.rsp.reply(), nil
+	}
+	if s.anth != nil {
+		return s.anth.reply(), nil
 	}
 	return s.acc.reply(s.raw), nil
 }

@@ -513,9 +513,9 @@ func residentOptions(name, noArgsHint string, args []string, stderr io.Writer, e
 	// is for their own development use. A resident process serves sessions for
 	// someone else (cuttlefish is the case), so the flag is refused here, and the
 	// user file's `provider` key is never read by serve or mcp.
-	fs.Func("provider", "not available on serve or mcp (the Codex provider is for your own interactive use, ADR-0035)", func(string) error {
-		return errors.New("--provider is not available on `" + name + "`: the Codex provider uses one person's ChatGPT login " +
-			"and is for their own development use, not for sessions run on others' behalf (ADR-0035 decision 4)")
+	fs.Func("provider", "not available on serve or mcp (the codex and anthropic providers are for your own interactive use, ADR-0035, ADR-0049)", func(string) error {
+		return errors.New("--provider is not available on `" + name + "`: the codex provider uses one person's ChatGPT login " +
+			"(ADR-0035 decision 4) and the anthropic provider is not offered on the resident surfaces yet (ADR-0049)")
 	})
 	timeoutFlag := fs.Duration("consent-timeout", remoteConsentTimeout, "how long a live consent request "+
 		"(consent_mode remote_interactive) waits for the client's answer before it is denied, for example 5m; "+

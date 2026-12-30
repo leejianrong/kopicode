@@ -93,10 +93,22 @@ const CodexConfigNamePrefix = "codex:"
 // never a path, query or credential.
 const CodexHost = "chatgpt.com"
 
+// ProviderAnthropic is a direct Anthropic API key (ADR-0049).
+const ProviderAnthropic = "anthropic"
+
+// AnthropicConfigNamePrefix marks a configuration resolved for the Anthropic
+// provider; like the other prefixes it is in the hash preimage through
+// [Config.Name], so a direct run is never pooled with a pinned one.
+const AnthropicConfigNamePrefix = "anthropic:"
+
+// AnthropicHost is the host the journal records for an Anthropic session.
+const AnthropicHost = "api.anthropic.com"
+
 // ValidateProvider checks the value of --provider or the `provider` key.
 func ValidateProvider(name string) error {
-	if name == ProviderCodex {
+	if name == ProviderCodex || name == ProviderAnthropic {
 		return nil
 	}
-	return usagef("unknown provider %q; the only value is %q (a ChatGPT/Codex subscription, ADR-0035)", name, ProviderCodex)
+	return usagef("unknown provider %q; the values are %q (a ChatGPT/Codex subscription, ADR-0035) and %q (a direct Anthropic API key, ADR-0049)",
+		name, ProviderCodex, ProviderAnthropic)
 }
