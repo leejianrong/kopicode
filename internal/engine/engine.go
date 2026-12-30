@@ -355,6 +355,10 @@ type Engine struct {
 	// reset by anything that changes the tree. Off when the harness config's
 	// StallThreshold is 0.
 	stall stallTracker
+
+	// notes is the turn warning and reminder state for the current prompt
+	// (ADR-0034, KOP-259): in memory, reset by every Run.
+	notes turnNoteState
 }
 
 // dispatchOutcome is one dispatched call's identity, for the repeat-denial

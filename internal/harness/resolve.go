@@ -62,6 +62,10 @@ type Overrides struct {
 	// CacheControl turns on the explicit cache marker (KOP-251). False means not
 	// given. Like the limits it changes the configuration and so the hash.
 	CacheControl bool
+	// TurnWarning and ReminderEvery are --turn-warning and --reminder-every
+	// (ADR-0034). Nil means unset, which is off.
+	TurnWarning   *int
+	ReminderEvery *int
 	// Effort is --effort (KOP-255): "low", "medium" or "high". Empty means unset.
 	Effort string
 	// EditAftercare turns on the note for an edit that left code that can never
@@ -139,6 +143,22 @@ func BindLimits(fs *flag.FlagSet, o *Overrides) {
 	})
 	fs.BoolFunc("cache-control", "mark the system message and the last user or assistant message with an ephemeral cache breakpoint, for a route that caches only on an explicit marker (off by default; a route that does not use it ignores it)", func(string) error {
 		o.CacheControl = true
+		return nil
+	})
+	fs.Func("turn-warning", "tell the model how many turns it has left when that many remain for a prompt, and again at one (off by default)", func(v string) error {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return fmt.Errorf("want a count of turns, 0 (off) or more")
+		}
+		o.TurnWarning = &n
+		return nil
+	})
+	fs.Func("reminder-every", "append a reminder of the task to a tool result every this many turns, and after a failed verification (off by default)", func(v string) error {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return fmt.Errorf("want a count of turns, 0 (off) or more")
+		}
+		o.ReminderEvery = &n
 		return nil
 	})
 	fs.Func("effort", "reasoning effort to ask for: low, medium or high (default: the model's own). Sent to OpenRouter and the Codex provider, not to a custom --provider-url", func(v string) error {
@@ -474,6 +494,12 @@ func Resolve(dir string, o Overrides) (Selection, error) {
 	if o.Effort != "" {
 		cfg.Effort = o.Effort
 	}
+	if o.TurnWarning != nil {
+		cfg.TurnWarning = *o.TurnWarning
+	}
+	if o.ReminderEvery != nil {
+		cfg.ReminderEvery = *o.ReminderEvery
+	}
 	if o.EditAftercare {
 		cfg.EditAftercare = true
 	}
@@ -557,6 +583,12 @@ func resolveUnpinned(dir string, o Overrides, file, user FileConfig, namePrefix,
 	}
 	if o.Effort != "" {
 		cfg.Effort = o.Effort
+	}
+	if o.TurnWarning != nil {
+		cfg.TurnWarning = *o.TurnWarning
+	}
+	if o.ReminderEvery != nil {
+		cfg.ReminderEvery = *o.ReminderEvery
 	}
 	if o.EditAftercare {
 		cfg.EditAftercare = true

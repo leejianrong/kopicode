@@ -119,6 +119,13 @@ func (c Config) hashWith(anchorVersion string) string {
 	if c.CacheControl {
 		p.bool("cache_control", true)
 	}
+	// Likewise for the turn warning and the reminder (ADR-0034).
+	if c.TurnWarning != 0 {
+		p.num("turn_warning", c.TurnWarning)
+	}
+	if c.ReminderEvery != 0 {
+		p.num("reminder_every", c.ReminderEvery)
+	}
 	// Likewise for the reasoning effort (KOP-255).
 	if c.Effort != "" {
 		p.str("effort", c.Effort)

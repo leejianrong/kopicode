@@ -244,6 +244,7 @@ var toolByName = func() map[string]toolEntry {
 func (e *Engine) dispatch(ctx context.Context, turn int, ext parse.Extraction) (bool, error) {
 	route := ext.Route().String()
 	mutated := false
+	stalled := false
 
 	// ADR-0038: what this reply's own edits re-anchored. One per reply, so an
 	// anchor from an earlier reply is never translated.
@@ -315,6 +316,7 @@ func (e *Engine) dispatch(ctx context.Context, turn int, ext parse.Extraction) (
 		if !denied {
 			if note := e.stall.observe(e.cfg.Selection.Config.StallThreshold, call.Name, call.Arguments, output, failed, denied); note != "" {
 				wire += "\n\n" + note
+				stalled = true
 			}
 		}
 
@@ -329,6 +331,14 @@ func (e *Engine) dispatch(ctx context.Context, turn int, ext parse.Extraction) (
 		// result cannot cut it out of the middle. It is already capped on its own.
 		if hookNote != "" {
 			wire += "\n\n" + hookNote
+		}
+
+		// ADR-0034: the turn warning or reminder rides on the last result of the
+		// turn, after the cap and the hook note, wire only.
+		if i == len(ext.Calls())-1 {
+			if note := e.turnNote(stalled); note != "" {
+				wire += "\n\n" + note
+			}
 		}
 
 		if err := e.asm.AppendToolResult(call.ID, wire); err != nil {

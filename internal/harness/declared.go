@@ -56,6 +56,9 @@ type declaredConfig struct {
 	tokenBudget  *int
 	repairBudget *int
 	maxTokens    *int
+	// turnWarning and reminderEvery are counts of turns (ADR-0034); 0 is off.
+	turnWarning   *int
+	reminderEvery *int
 	// leftoverNote is 0 or 1 (ADR-0039); a flat file has no booleans.
 	leftoverNote *int
 	// cacheControl is 0 or 1 (KOP-251), for the same reason.
@@ -154,6 +157,8 @@ func parseDeclaredConfig(path, content string) (declaredConfig, error) {
 			"token_budget":        &dc.tokenBudget,
 			"repair_budget":       &dc.repairBudget,
 			"max_tokens":          &dc.maxTokens,
+			"turn_warning":        &dc.turnWarning,
+			"reminder_every":      &dc.reminderEvery,
 			"leftover_note":       &dc.leftoverNote,
 			"cache_control":       &dc.cacheControl,
 			"edit_aftercare":      &dc.editAftercare,
@@ -161,7 +166,7 @@ func parseDeclaredConfig(path, content string) (declaredConfig, error) {
 		}[key]
 		if !ok {
 			return declaredConfig{}, usagef("%s:%d: %q is not a field a declared harness config can "+
-				"override; the tunable keys are base, max_turns, token_budget, repair_budget, max_tokens, leftover_note, cache_control, effort, edit_aftercare, verify_changed_only",
+				"override; the tunable keys are base, max_turns, token_budget, repair_budget, max_tokens, turn_warning, reminder_every, leftover_note, cache_control, effort, edit_aftercare, verify_changed_only",
 				path, lineNo, key)
 		}
 
@@ -230,6 +235,18 @@ func resolveDeclared(dc declaredConfig) (Config, error) {
 			return Config{}, usagef("%s: cache_control is %d; it is 0 (off) or 1 (on)", dc.path, *dc.cacheControl)
 		}
 		cfg.CacheControl = *dc.cacheControl == 1
+	}
+	if dc.turnWarning != nil {
+		if *dc.turnWarning < 0 {
+			return Config{}, usagef("%s: turn_warning is %d; it is a count of turns, 0 (off) or more", dc.path, *dc.turnWarning)
+		}
+		cfg.TurnWarning = *dc.turnWarning
+	}
+	if dc.reminderEvery != nil {
+		if *dc.reminderEvery < 0 {
+			return Config{}, usagef("%s: reminder_every is %d; it is a count of turns, 0 (off) or more", dc.path, *dc.reminderEvery)
+		}
+		cfg.ReminderEvery = *dc.reminderEvery
 	}
 	if dc.effort != "" {
 		cfg.Effort = dc.effort
